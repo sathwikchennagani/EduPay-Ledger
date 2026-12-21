@@ -1,0 +1,327 @@
+{
+  "info": {
+    "name": "Idempotent Digital Transaction Ledger (Simulation Only)",
+    "description": "Educational transaction simulator API collection. Simulation only — no real money, cards, or bank details.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "user_id", "value": "" },
+    { "key": "idempotency_key", "value": "postman-key-0001" },
+    { "key": "client_txn_id", "value": "TXN-20261221-POST0001" },
+    { "key": "transaction_id", "value": "" },
+    { "key": "alert_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth & Users",
+      "item": [
+        {
+          "name": "POST Register (USER role)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@example.com\",\n  \"password\": \"StrongPass!123\"\n}"
+            },
+            "url": "{{base_url}}/auth/register"
+          }
+        },
+        {
+          "name": "POST Login (saves token & user_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.success && body.data) {",
+                  "  pm.collectionVariables.set('token', body.data.access_token);",
+                  "  pm.collectionVariables.set('user_id', body.data.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@example.com\",\n  \"password\": \"StrongPass!123\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "GET Current User (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/users/me"
+          }
+        },
+        {
+          "name": "PATCH Change Password (/users/me)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"StrongPass!123\",\n  \"new_password\": \"NewStrongPass!456\"\n}"
+            },
+            "url": "{{base_url}}/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions & Idempotency",
+      "item": [
+        {
+          "name": "POST Submit Transaction (SUCCESS -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.success && body.data && body.data.id) {",
+                  "  pm.collectionVariables.set('transaction_id', body.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotency_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"{{client_txn_id}}\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"150.00\",\n  \"currency\": \"USD\",\n  \"description\": \"Postman simulation\",\n  \"simulation_mode\": \"SUCCESS\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "POST Replay Same Key (Idempotent-Replayed: true)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotency_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"{{client_txn_id}}\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"150.00\",\n  \"currency\": \"usd\",\n  \"description\": \"Postman simulation\",\n  \"simulation_mode\": \"SUCCESS\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "POST Payload Conflict (ERR_005 -> 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotency_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"{{client_txn_id}}\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"151.00\",\n  \"currency\": \"USD\",\n  \"description\": \"Postman simulation\",\n  \"simulation_mode\": \"SUCCESS\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "POST Business Rejection - Negative Amount (ERR_007 -> 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "postman-err007-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"TXN-20261221-NEG00001\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"-5.00\",\n  \"currency\": \"USD\",\n  \"description\": \"Negative amount rejection test\",\n  \"simulation_mode\": \"SUCCESS\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "POST HOLD Transaction (-> 202 pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "postman-hold-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"TXN-20261221-HOLD0001\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"200.00\",\n  \"currency\": \"USD\",\n  \"description\": \"Held for admin release\",\n  \"simulation_mode\": \"HOLD\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "POST Processing Failure (ERR_011 -> 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "postman-err011-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_txn_id\": \"TXN-20261221-FAIL0001\",\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": \"50.00\",\n  \"currency\": \"USD\",\n  \"description\": \"Simulated processing failure\",\n  \"simulation_mode\": \"PROCESSING_FAILURE\"\n}"
+            },
+            "url": "{{base_url}}/transactions"
+          }
+        },
+        {
+          "name": "GET List Transactions (filters & pagination)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/transactions?page=1&page_size=20&status=COMMITTED&currency=USD"
+          }
+        },
+        {
+          "name": "GET Transaction Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/transactions/{{transaction_id}}"
+          }
+        },
+        {
+          "name": "GET Transaction Ledger Chain",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/transactions/{{transaction_id}}/ledger"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Queries & Dashboard",
+      "item": [
+        {
+          "name": "GET Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/dashboard/summary"
+          }
+        },
+        {
+          "name": "GET Global Ledger",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/ledger?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "GET Duplicate Attempts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/duplicates?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "GET Anomaly Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/anomalies?page=1&page_size=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "GET Verify All Ledger Chains",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/ledger/verify"
+          }
+        },
+        {
+          "name": "POST Release Held Transaction",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/transactions/{{transaction_id}}/process"
+          }
+        },
+        {
+          "name": "GET Admin Users List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/users?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "PATCH Admin Toggle User Active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"is_active\": false\n}" },
+            "url": "{{base_url}}/admin/users/{{user_id}}"
+          }
+        },
+        {
+          "name": "PATCH Admin Update Anomaly Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"REVIEWED\"\n}" },
+            "url": "{{base_url}}/admin/anomalies/{{alert_id}}"
+          }
+        }
+      ]
+    }
+  ]
+}

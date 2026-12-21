@@ -21,7 +21,7 @@ flowchart TB
     subgraph PG["PostgreSQL (Single Source of Truth)"]
         AppRole["Restricted App Role (ledger_app)"]
         OwnerRole["Owner / Migration Role (ledger_owner)"]
-        Tables["users, transactions, idempotency_keys, ledger_events, duplicate_attempts, anomaly_alerts"]
+        Tables["users, login_attempts, transactions, idempotency_keys, ledger_events, duplicate_attempts, anomaly_alerts"]
         Guards["Constraints, Unique Indexes, Row Locks & Triggers"]
     end
 
@@ -170,13 +170,14 @@ idempotent/
 │   ├── app/
 │   │   ├── main.py
 │   │   ├── core/          # config.py, database.py, security.py
-│   │   ├── api/           # dependencies.py, routers/
-│   │   ├── models/        # SQLAlchemy 2.x models
-│   │   ├── schemas/       # Pydantic v2 request/response schemas
-│   │   ├── services/      # transaction, validation, idempotency, ledger, anomaly, auth, query
-│   │   ├── adapters/      # dispatcher.py, notifier.py
+│   │   ├── api/           # dependencies.py, routers/ (health, auth, users, transactions, queries, admin_*)
+│   │   ├── models/        # SQLAlchemy 2.x models (+ login_attempt.py)
+│   │   ├── schemas/       # Pydantic v2 envelopes & auth/query schemas
+│   │   ├── services/      # auth, ledger, validation, idempotency, transaction, anomaly, query
+│   │   ├── adapters/      # dispatcher.py (Inline), notifier.py (Logging)
 │   │   └── exceptions/    # codes.py, handlers.py
 │   ├── scripts/
+│   │   ├── init_db_roles.sql
 │   │   ├── create_admin.py
 │   │   └── verify_ledger.py
 │   └── tests/
@@ -190,14 +191,12 @@ idempotent/
 │       ├── auth/
 │       ├── components/
 │       ├── pages/
-│       ├── hooks/
 │       └── utils/
 ├── docs/
 │   ├── SPEC.md
 │   ├── architecture.md
-│   ├── aws.md             # Phase 9
-│   └── concurrency-report.md  # Phase 5
-└── postman/               # Phase 9
+│   ├── aws.md
+│   └── concurrency-report.md
+└── postman/
+    └── idempotent_ledger.postman_collection.json
 ```
-
-*(No application code exists in Phase 0.)*
