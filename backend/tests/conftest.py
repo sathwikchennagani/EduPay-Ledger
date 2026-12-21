@@ -96,7 +96,7 @@ def clean_tables(owner_engine: Engine) -> Generator[None, None, None]:
         conn.execute(text("ALTER TABLE ledger_events DISABLE TRIGGER trg_ledger_events_no_truncate"))
         conn.execute(
             text(
-                "TRUNCATE TABLE anomaly_alerts, duplicate_attempts, ledger_events, "
+                "TRUNCATE TABLE login_attempts, anomaly_alerts, duplicate_attempts, ledger_events, "
                 "idempotency_keys, transactions, users CASCADE"
             )
         )

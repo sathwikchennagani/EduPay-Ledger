@@ -5,6 +5,7 @@ from app.models.base import Base
 from app.models.duplicate import DuplicateAttempt
 from app.models.idempotency import IdempotencyKey
 from app.models.ledger import LedgerEvent
+from app.models.login_attempt import LoginAttempt
 from app.models.transaction import Transaction
 from app.models.user import User
 
@@ -14,6 +15,7 @@ __all__ = [
     "DuplicateAttempt",
     "IdempotencyKey",
     "LedgerEvent",
+    "LoginAttempt",
     "Transaction",
     "User",
 ]
