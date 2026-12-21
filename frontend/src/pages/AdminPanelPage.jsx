@@ -10,8 +10,6 @@ export function AdminPanelPage() {
   const { user: currentAdmin } = useAuth();
   const [users, setUsers] = useState([]);
   const [held, setHeld] = useState([]);
-  const [verifyReport, setVerifyReport] = useState(null);
-  const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionBusy, setActionBusy] = useState(null);
@@ -36,19 +34,6 @@ export function AdminPanelPage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const runVerify = async () => {
-    setVerifying(true);
-    setError(null);
-    try {
-      const res = await apiClient.get("/admin/ledger/verify");
-      setVerifyReport(res.data?.data || null);
-    } catch (err) {
-      setError(normalizeApiError(err).error);
-    } finally {
-      setVerifying(false);
-    }
-  };
 
   const toggleActive = async (targetUser) => {
     setActionBusy(targetUser.id);
@@ -85,55 +70,11 @@ export function AdminPanelPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Users & Pending Reviews</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage Student & Admin accounts, release held fee payments, and run ledger integrity checks.
+          Manage Student & Admin accounts, inspect each student’s payment history, and release held fee payments.
         </p>
       </div>
 
       {error ? <ErrorState code={error.code} message={error.message} onRetry={load} /> : null}
-
-      {/* Ledger integrity verifier */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Ledger Integrity Verification</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Recomputes every per-transaction SHA-256 chain. Tamper-evident, not tamper-proof.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={verifying}
-            onClick={runVerify}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-          >
-            {verifying ? "Verifying…" : "Verify All Chains"}
-          </button>
-        </div>
-
-        {verifyReport ? (
-          <div
-            className={`mt-4 rounded-lg border p-4 text-sm ${
-              verifyReport.valid
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-rose-200 bg-rose-50 text-rose-900"
-            }`}
-          >
-            <p className="font-semibold">
-              {verifyReport.valid ? "ALL CHAINS VALID" : "TAMPER DETECTED"}
-            </p>
-            <p className="mt-1 text-xs">
-              Checked {verifyReport.transactions_checked} transactions and{" "}
-              {verifyReport.events_checked} ledger events.
-            </p>
-            <p className="mt-1 text-xs opacity-80">{verifyReport.tamper_model}</p>
-            {verifyReport.first_broken_event ? (
-              <pre className="mt-2 overflow-x-auto rounded bg-white p-2 font-mono-tabular text-[11px] text-rose-800">
-                {JSON.stringify(verifyReport.first_broken_event, null, 2)}
-              </pre>
-            ) : null}
-          </div>
-        ) : null}
-      </section>
 
       {/* Held transactions queue */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -152,7 +93,7 @@ export function AdminPanelPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 text-left font-semibold uppercase text-slate-500">
                 <tr>
-                  <th className="px-3 py-2">Client Txn ID</th>
+                  <th className="px-3 py-2">Payment Reference</th>
                   <th className="px-3 py-2">Amount</th>
                   <th className="px-3 py-2">Mode</th>
                   <th className="px-3 py-2">Created</th>
