@@ -88,6 +88,12 @@ def test_student_gets_403_on_all_admin_routes_and_404_on_other_student(
             headers={**ctx["s1_h"], "Idempotency-Key": k1},
         ).status_code == 409
 
+        # Trigger one failed login attempt so the admin activity feed includes LOGIN_FAILED.
+        assert client.post(
+            "/api/v1/auth/login",
+            json={"email": "student1@college.edu", "password": "WrongPassword99!"},
+        ).status_code == 401
+
         # Admin can read all admin-only resources.
         alert_id = client.get("/api/v1/anomalies", headers=ctx["adm_h"]).json()["data"]["items"][0]["id"]
         assert client.get("/api/v1/ledger", headers=ctx["adm_h"]).status_code == 200
@@ -95,11 +101,29 @@ def test_student_gets_403_on_all_admin_routes_and_404_on_other_student(
         assert client.get("/api/v1/admin/users", headers=ctx["adm_h"]).status_code == 200
         assert client.get("/api/v1/admin/ledger/verify", headers=ctx["adm_h"]).status_code == 200
 
+        activity_res = client.get("/api/v1/admin/activity?limit=100", headers=ctx["adm_h"])
+        assert activity_res.status_code == 200
+        activity_items = activity_res.json()["data"]["items"]
+        event_types = {item["event_type"] for item in activity_items}
+        assert {
+            "REGISTRATION",
+            "LOGIN_SUCCESS",
+            "LOGIN_FAILED",
+            "PAYMENT",
+            "DUPLICATE",
+            "ANOMALY",
+            "LEDGER_EVENT",
+        }.issubset(event_types)
+        timestamps = [item["created_at"] for item in activity_items]
+        assert timestamps == sorted(timestamps, reverse=True)
+        assert "password_hash" not in activity_res.text
+
         # Student 1 gets 403 PERM_001 on every single admin-only endpoint.
         admin_checks = [
             ("GET", "/api/v1/ledger", None),
             ("GET", "/api/v1/duplicates", None),
             ("GET", "/api/v1/anomalies", None),
+            ("GET", "/api/v1/admin/activity", None),
             ("GET", "/api/v1/admin/users", None),
             ("PATCH", f"/api/v1/admin/users/{ctx['s2_id']}", {"is_active": False}),
             ("GET", "/api/v1/admin/ledger/verify", None),

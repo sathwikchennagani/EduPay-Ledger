@@ -13,6 +13,19 @@ import {
 import { apiClient, normalizeApiError } from "../api/client";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useCountUp } from "../hooks/useCountUp";
+import { formatTimestamp } from "../utils/format";
+
+const ACTIVITY_META = {
+  REGISTRATION: { label: "Registration", cls: "bg-teal-50 text-teal-800 ring-teal-200" },
+  LOGIN_SUCCESS: { label: "Login OK", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  LOGIN_FAILED: { label: "Login Failed", cls: "bg-rose-50 text-rose-700 ring-rose-200" },
+  PAYMENT: { label: "Fee Payment", cls: "bg-blue-50 text-blue-800 ring-blue-200" },
+  DUPLICATE: { label: "Duplicate", cls: "bg-amber-50 text-amber-800 ring-amber-200" },
+  ANOMALY: { label: "Alert", cls: "bg-rose-100 text-rose-800 ring-rose-300" },
+  LEDGER_EVENT: { label: "Ledger", cls: "bg-slate-100 text-slate-700 ring-slate-200" },
+};
+
+const ACTIVITY_REFRESH_MS = 10_000;
 
 const STATUS_COLORS = {
   COMMITTED: "#0d9488",
@@ -40,6 +53,26 @@ export function DashboardPage() {
   const [selectedCurrency, setSelectedCurrency] = useState("INR");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activity, setActivity] = useState([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState(null);
+  const [activityUpdatedAt, setActivityUpdatedAt] = useState(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  const loadActivity = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setActivityLoading(true);
+    setActivityError(null);
+    try {
+      const res = await apiClient.get("/admin/activity", { params: { limit: 30 } });
+      const data = res.data?.data;
+      setActivity(data?.items || []);
+      setActivityUpdatedAt(data?.generated_at || new Date().toISOString());
+    } catch (err) {
+      setActivityError(normalizeApiError(err).error);
+    } finally {
+      if (!silent) setActivityLoading(false);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,7 +94,16 @@ export function DashboardPage() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    loadActivity();
+  }, [load, loadActivity]);
+
+  useEffect(() => {
+    if (!autoRefresh) return undefined;
+    const timer = window.setInterval(() => {
+      loadActivity({ silent: true });
+    }, ACTIVITY_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh, loadActivity]);
 
   const statusChartData = useMemo(() => {
     if (!summary?.status_breakdown) return [];
@@ -226,6 +268,95 @@ export function DashboardPage() {
           </section>
         </div>
       )}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Recent Activity</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Newest first — registrations, sign-ins, payments, duplicates, alerts, and ledger events.
+              {activityUpdatedAt ? ` Updated ${formatTimestamp(activityUpdatedAt)}.` : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((prev) => !prev)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                autoRefresh
+                  ? "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                  : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Auto-refresh: {autoRefresh ? "ON (10s)" : "Paused"}
+            </button>
+            <button
+              type="button"
+              onClick={() => loadActivity()}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Refresh feed
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {activityLoading ? (
+            <LoadingState label="Loading recent activity…" />
+          ) : activityError ? (
+            <ErrorState
+              code={activityError.code}
+              message={activityError.message}
+              onRetry={() => loadActivity()}
+            />
+          ) : activity.length === 0 ? (
+            <EmptyState
+              title="No activity yet"
+              description="Registrations, sign-ins, fee payments, duplicates, alerts, and ledger events will appear here."
+            />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {activity.map((item) => {
+                const meta = ACTIVITY_META[item.event_type] || {
+                  label: item.event_type,
+                  cls: "bg-slate-100 text-slate-700 ring-slate-200",
+                };
+                return (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-start justify-between gap-2 py-3 text-xs"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${meta.cls}`}
+                        >
+                          {meta.label}
+                        </span>
+                        <span className="font-semibold text-slate-900">{item.title}</span>
+                      </div>
+                      <p className="break-words text-slate-600">{item.detail}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="text-[11px] text-slate-500">
+                        {formatTimestamp(item.created_at)}
+                      </span>
+                      {item.transaction_id ? (
+                        <Link
+                          to={`/admin/payments/${item.transaction_id}`}
+                          className="font-medium text-teal-700 hover:underline"
+                        >
+                          View payment
+                        </Link>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

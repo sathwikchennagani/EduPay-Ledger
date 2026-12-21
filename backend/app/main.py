@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
 from app.api.routers import (
+    admin_activity,
     admin_anomalies,
     admin_ledger,
     admin_transactions,
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(transactions.router, prefix="/api/v1")
     app.include_router(queries.router, prefix="/api/v1")
     app.include_router(admin_users.router, prefix="/api/v1")
+    app.include_router(admin_activity.router, prefix="/api/v1")
     app.include_router(admin_ledger.router, prefix="/api/v1")
     app.include_router(admin_transactions.router, prefix="/api/v1")
     app.include_router(admin_anomalies.router, prefix="/api/v1")

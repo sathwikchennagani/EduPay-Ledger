@@ -1,7 +1,7 @@
 """Read/query service with strict per-user scoping, server-side pagination, and Decimal-safe aggregates."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -12,6 +12,7 @@ from app.exceptions.codes import AppError, ErrorCode
 from app.models.anomaly import AnomalyAlert
 from app.models.duplicate import DuplicateAttempt
 from app.models.ledger import LedgerEvent
+from app.models.login_attempt import LoginAttempt
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.services.transaction_service import serialize_transaction
@@ -520,4 +521,166 @@ def list_user_notifications(
         "total": total,
         "page": page,
         "page_size": page_size,
+    }
+
+
+def list_admin_activity(
+    db: Session,
+    *,
+    limit: int = 30,
+) -> dict[str, Any]:
+    """Return unified newest-first admin activity across registrations, logins, payments, duplicates, alerts, and ledger."""
+    bounded_limit = max(1, min(limit, 100))
+    items: list[dict[str, Any]] = []
+
+    user_rows = (
+        db.execute(
+            select(User)
+            .order_by(User.created_at.desc(), User.id.desc())
+            .limit(bounded_limit)
+        )
+        .scalars()
+        .all()
+    )
+    for u in user_rows:
+        role_label = "Student" if u.role == "USER" else "Admin"
+        items.append(
+            {
+                "id": f"registration-{u.id}",
+                "event_type": "REGISTRATION",
+                "title": f"{role_label} registered",
+                "detail": f"{u.email} ({role_label} account created)",
+                "actor_email": u.email,
+                "status": "ACTIVE" if u.is_active else "INACTIVE",
+                "transaction_id": None,
+                "client_txn_id": None,
+                "created_at": u.created_at.isoformat(),
+            }
+        )
+
+    login_rows = (
+        db.execute(
+            select(LoginAttempt)
+            .order_by(LoginAttempt.created_at.desc(), LoginAttempt.id.desc())
+            .limit(bounded_limit)
+        )
+        .scalars()
+        .all()
+    )
+    for attempt in login_rows:
+        ok = bool(attempt.succeeded)
+        items.append(
+            {
+                "id": f"login-{attempt.id}",
+                "event_type": "LOGIN_SUCCESS" if ok else "LOGIN_FAILED",
+                "title": "Sign-in succeeded" if ok else "Sign-in failed",
+                "detail": f"{attempt.email} from {attempt.client_ip}",
+                "actor_email": attempt.email,
+                "status": "COMMITTED" if ok else "REJECTED",
+                "transaction_id": None,
+                "client_txn_id": None,
+                "created_at": attempt.created_at.isoformat(),
+            }
+        )
+
+    tx_rows = db.execute(
+        select(Transaction, User.email)
+        .join(User, User.id == Transaction.user_id)
+        .order_by(Transaction.updated_at.desc(), Transaction.id.desc())
+        .limit(bounded_limit)
+    ).all()
+    for tx, email in tx_rows:
+        amt = f"{format_money(tx.amount)} {tx.currency}"
+        desc = f" — {tx.description}" if tx.description else ""
+        reason = f" ({tx.rejection_code})" if tx.rejection_code else ""
+        items.append(
+            {
+                "id": f"payment-{tx.id}",
+                "event_type": "PAYMENT",
+                "title": f"Fee payment {tx.status.lower()}{reason}",
+                "detail": f"{email} · {amt}{desc} · Ref: {tx.client_txn_id}",
+                "actor_email": email,
+                "status": tx.status,
+                "transaction_id": str(tx.id),
+                "client_txn_id": tx.client_txn_id,
+                "created_at": tx.updated_at.isoformat(),
+            }
+        )
+
+    dup_rows = db.execute(
+        select(DuplicateAttempt, User.email, Transaction.client_txn_id)
+        .join(User, User.id == DuplicateAttempt.user_id)
+        .join(Transaction, Transaction.id == DuplicateAttempt.transaction_id)
+        .order_by(DuplicateAttempt.created_at.desc(), DuplicateAttempt.id.desc())
+        .limit(bounded_limit)
+    ).all()
+    for dup, email, client_txn_id in dup_rows:
+        label = "Replay blocked" if dup.attempt_type == "REPLAY" else "Payload conflict (ERR_005)"
+        items.append(
+            {
+                "id": f"duplicate-{dup.id}",
+                "event_type": "DUPLICATE",
+                "title": label,
+                "detail": f"{email} · key '{dup.idempotency_key}' · Ref: {client_txn_id}",
+                "actor_email": email,
+                "status": dup.attempt_type,
+                "transaction_id": str(dup.transaction_id),
+                "client_txn_id": client_txn_id,
+                "created_at": dup.created_at.isoformat(),
+            }
+        )
+
+    alert_rows = db.execute(
+        select(AnomalyAlert, User.email, Transaction.client_txn_id)
+        .join(User, User.id == AnomalyAlert.user_id)
+        .outerjoin(Transaction, Transaction.id == AnomalyAlert.transaction_id)
+        .order_by(AnomalyAlert.created_at.desc(), AnomalyAlert.id.desc())
+        .limit(bounded_limit)
+    ).all()
+    for alert, email, client_txn_id in alert_rows:
+        ref_text = f" · Ref: {client_txn_id}" if client_txn_id else ""
+        items.append(
+            {
+                "id": f"anomaly-{alert.id}",
+                "event_type": "ANOMALY",
+                "title": f"Alert: {alert.rule_code}",
+                "detail": f"{email} · severity {alert.severity} · status {alert.status}{ref_text}",
+                "actor_email": email,
+                "status": alert.severity,
+                "transaction_id": str(alert.transaction_id) if alert.transaction_id else None,
+                "client_txn_id": client_txn_id,
+                "created_at": alert.created_at.isoformat(),
+            }
+        )
+
+    ledger_rows = db.execute(
+        select(LedgerEvent, Transaction.client_txn_id, User.email)
+        .join(Transaction, Transaction.id == LedgerEvent.transaction_id)
+        .join(User, User.id == Transaction.user_id)
+        .order_by(LedgerEvent.created_at.desc(), LedgerEvent.event_id.desc())
+        .limit(bounded_limit)
+    ).all()
+    for ev, client_txn_id, email in ledger_rows:
+        prev = ev.previous_state or "START"
+        reason = f" ({ev.reason_code})" if ev.reason_code else ""
+        items.append(
+            {
+                "id": f"ledger-{ev.event_id}",
+                "event_type": "LEDGER_EVENT",
+                "title": f"Ledger seq #{ev.sequence_no}: {prev} → {ev.new_state}",
+                "detail": f"{email} · Ref: {client_txn_id}{reason}",
+                "actor_email": email,
+                "status": ev.new_state,
+                "transaction_id": str(ev.transaction_id),
+                "client_txn_id": client_txn_id,
+                "created_at": ev.created_at.isoformat(),
+            }
+        )
+
+    items.sort(key=lambda row: row["created_at"], reverse=True)
+    trimmed = items[:bounded_limit]
+    return {
+        "items": trimmed,
+        "count": len(trimmed),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
     }
