@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { roleHomePath } from "../components/ProtectedRoute";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -17,7 +18,7 @@ export function LoginPage() {
     const res = await login(email.trim(), password);
     setSubmitting(false);
     if (res.ok) {
-      navigate("/", { replace: true });
+      navigate(roleHomePath(res.user?.role), { replace: true });
     } else {
       setError(res.result?.error || { code: "AUTH_ERROR", message: "Sign in failed." });
     }

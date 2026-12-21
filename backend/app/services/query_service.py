@@ -391,3 +391,111 @@ def get_dashboard_summary(db: Session, *, viewer: User) -> dict[str, Any]:
         "totals_by_currency": totals_by_currency,
         "volume_over_time": volume_over_time,
     }
+
+
+def list_user_notifications(
+    db: Session,
+    *,
+    user: User,
+    page: int,
+    page_size: int,
+) -> dict[str, Any]:
+    """Build student-scoped notifications from existing transactions and duplicate_attempts (no migration)."""
+    tx_rows = (
+        db.execute(
+            select(Transaction)
+            .where(Transaction.user_id == user.id)
+            .order_by(Transaction.updated_at.desc())
+            .limit(100)
+        )
+        .scalars()
+        .all()
+    )
+    dup_rows = db.execute(
+        select(DuplicateAttempt, Transaction.client_txn_id, Transaction.amount, Transaction.currency)
+        .join(Transaction, Transaction.id == DuplicateAttempt.transaction_id)
+        .where(DuplicateAttempt.user_id == user.id)
+        .order_by(DuplicateAttempt.created_at.desc())
+        .limit(100)
+    ).all()
+
+    items: list[dict[str, Any]] = []
+    for tx in tx_rows:
+        amt = f"{format_money(tx.amount)} {tx.currency}"
+        label = f" ({tx.description})" if tx.description else ""
+        if tx.status == "COMMITTED":
+            kind = "success"
+            title = "Fee payment confirmed"
+            message = f"Payment of {amt}{label} succeeded. Reference: {tx.client_txn_id}."
+        elif tx.status == "REJECTED":
+            kind = "error"
+            title = f"Fee payment rejected ({tx.rejection_code})"
+            message = (
+                f"Payment of {amt}{label} was rejected: {tx.rejection_reason} "
+                f"Reference: {tx.client_txn_id}."
+            )
+        else:
+            kind = "pending"
+            title = "Fee payment pending"
+            message = (
+                f"Payment of {amt}{label} is still processing ({tx.status}). "
+                f"Reference: {tx.client_txn_id}."
+            )
+        items.append(
+            {
+                "id": f"tx-{tx.id}",
+                "kind": kind,
+                "title": title,
+                "message": message,
+                "transaction_id": str(tx.id),
+                "client_txn_id": tx.client_txn_id,
+                "code": tx.rejection_code,
+                "created_at": tx.updated_at.isoformat(),
+            }
+        )
+
+    for dup, client_txn_id, amount, currency in dup_rows:
+        amt = f"{format_money(amount)} {currency}"
+        if dup.attempt_type == "REPLAY":
+            items.append(
+                {
+                    "id": f"dup-{dup.id}",
+                    "kind": "info",
+                    "title": "Duplicate retry safely blocked",
+                    "message": (
+                        f"This payment was already processed ({amt}, reference {client_txn_id}). "
+                        "No second payment was recorded."
+                    ),
+                    "transaction_id": str(dup.transaction_id),
+                    "client_txn_id": client_txn_id,
+                    "code": "REPLAY",
+                    "created_at": dup.created_at.isoformat(),
+                }
+            )
+        else:
+            items.append(
+                {
+                    "id": f"dup-{dup.id}",
+                    "kind": "warning",
+                    "title": "Payment conflict blocked (ERR_005)",
+                    "message": (
+                        f"A retry for key '{dup.idempotency_key}' used changed details and was rejected. "
+                        f"Your original payment ({client_txn_id}) was unchanged."
+                    ),
+                    "transaction_id": str(dup.transaction_id),
+                    "client_txn_id": client_txn_id,
+                    "code": "ERR_005",
+                    "created_at": dup.created_at.isoformat(),
+                }
+            )
+
+    items.sort(key=lambda row: row["created_at"], reverse=True)
+    total = len(items)
+    start = (page - 1) * page_size
+    end = start + page_size
+    return {
+        "items": items[start:end],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }

@@ -161,10 +161,14 @@ def test_filtering_pagination_authorization_and_dashboard_sql_parity(
         by_date = client.get("/api/v1/transactions", params={"date_from": future}, headers=ctx["alice_headers"]).json()["data"]
         assert by_date["total"] == 0
 
-        # Global ledger & duplicate scoping
-        assert client.get("/api/v1/ledger", headers=ctx["bob_headers"]).json()["data"]["total"] == 4
-        assert client.get("/api/v1/duplicates", headers=ctx["alice_headers"]).json()["data"]["total"] == 1
-        assert client.get("/api/v1/duplicates", headers=ctx["bob_headers"]).json()["data"]["total"] == 0
+        # Global ledger & duplicate views are ADMIN-only (Students get 403 PERM_001).
+        for admin_only_route in ("/api/v1/ledger", "/api/v1/duplicates", "/api/v1/anomalies"):
+            assert client.get(admin_only_route, headers=ctx["alice_headers"]).status_code == 403
+            assert client.get(admin_only_route, headers=ctx["bob_headers"]).status_code == 403
+
+        # Admin sees exact global totals across both students (Alice: 5 tx = 15 events, Bob: 1 tx = 4 events).
+        assert client.get("/api/v1/ledger", headers=ctx["admin_headers"]).json()["data"]["total"] == 19
+        assert client.get("/api/v1/duplicates", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
         # Dashboard summary matches exact SQL & never sums across currencies!
         alice_sum = client.get("/api/v1/dashboard/summary", headers=ctx["alice_headers"]).json()["data"]
@@ -203,25 +207,26 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
             json=_tx(ctx["alice_id"], amount="7999.99", currency="USD"),
             headers={**ctx["alice_headers"], "Idempotency-Key": "la-below-001"},
         ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["alice_headers"]).json()["data"]["total"] == 0
+        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["admin_headers"]).json()["data"]["total"] == 0
 
         assert client.post(
             "/api/v1/transactions",
             json=_tx(ctx["alice_id"], amount="8000.00", currency="USD"),
             headers={**ctx["alice_headers"], "Idempotency-Key": "la-exact-002"},
         ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["alice_headers"]).json()["data"]["total"] == 1
+        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
         assert client.post(
             "/api/v1/transactions",
             json=_tx(ctx["alice_id"], amount="8500.00", currency="USD"),
             headers={**ctx["alice_headers"], "Idempotency-Key": "la-second-003"},
         ).status_code == 201
-        la_list = client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["alice_headers"]).json()["data"]
+        la_list = client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["admin_headers"]).json()["data"]
         assert la_list["total"] == 2
         alert_id = la_list["items"][0]["id"]
 
-        # USER cannot update anomaly status; ADMIN can!
+        # USER cannot view or update anomaly alerts; ADMIN can!
+        assert client.get("/api/v1/anomalies", headers=ctx["alice_headers"]).status_code == 403
         assert client.patch(
             f"/api/v1/admin/anomalies/{alert_id}",
             json={"status": "REVIEWED"},
@@ -248,7 +253,7 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
                 json=burst_body,
                 headers={**ctx["alice_headers"], "Idempotency-Key": burst_key},
             ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["alice_headers"]).json()["data"]["total"] == 0
+        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["admin_headers"]).json()["data"]["total"] == 0
 
         # 5th & 6th duplicates (mix in a PAYLOAD_CONFLICT too!)
         assert client.post(
@@ -256,14 +261,14 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
             json=dict(burst_body, amount="11.00"),
             headers={**ctx["alice_headers"], "Idempotency-Key": burst_key},
         ).status_code == 409
-        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["alice_headers"]).json()["data"]["total"] == 1
+        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
         assert client.post(
             "/api/v1/transactions",
             json=burst_body,
             headers={**ctx["alice_headers"], "Idempotency-Key": burst_key},
         ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["alice_headers"]).json()["data"]["total"] == 1
+        assert client.get("/api/v1/anomalies?rule_code=DUPLICATE_BURST", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
         # 3. EXCESSIVE_FAILURES: 4 rejections -> 0; 5th rejection -> 1.
         for i in range(4):
@@ -272,14 +277,14 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
                 json=_tx(ctx["bob_id"], amount="-1.00"),
                 headers={**ctx["bob_headers"], "Idempotency-Key": f"bob-fail-{i:03d}"},
             ).status_code == 422
-        assert client.get("/api/v1/anomalies?rule_code=EXCESSIVE_FAILURES", headers=ctx["bob_headers"]).json()["data"]["total"] == 0
+        assert client.get("/api/v1/anomalies?rule_code=EXCESSIVE_FAILURES", headers=ctx["admin_headers"]).json()["data"]["total"] == 0
 
         assert client.post(
             "/api/v1/transactions",
             json=_tx(ctx["bob_id"], amount="-1.00"),
             headers={**ctx["bob_headers"], "Idempotency-Key": "bob-fail-004"},
         ).status_code == 422
-        assert client.get("/api/v1/anomalies?rule_code=EXCESSIVE_FAILURES", headers=ctx["bob_headers"]).json()["data"]["total"] == 1
+        assert client.get("/api/v1/anomalies?rule_code=EXCESSIVE_FAILURES", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
         # 4. HIGH_FREQUENCY: Bob currently has 5 requests; 14 more = 19 (0 alerts); 20th = 1 alert!
         for i in range(14):
@@ -288,7 +293,7 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
                 json=_tx(ctx["bob_id"], amount="5.00"),
                 headers={**ctx["bob_headers"], "Idempotency-Key": f"bob-hf-{i:03d}"},
             ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=HIGH_FREQUENCY", headers=ctx["bob_headers"]).json()["data"]["total"] == 0
+        assert client.get("/api/v1/anomalies?rule_code=HIGH_FREQUENCY", headers=ctx["admin_headers"]).json()["data"]["total"] == 0
 
         # 20th request is a duplicate replay (proves duplicates count toward HIGH_FREQUENCY).
         assert client.post(
@@ -296,10 +301,10 @@ def test_anomaly_rules_exact_thresholds_and_admin_review(
             json=_tx(ctx["bob_id"], amount="5.00"),
             headers={**ctx["bob_headers"], "Idempotency-Key": "bob-hf-014"},
         ).status_code == 201
-        assert client.get("/api/v1/anomalies?rule_code=HIGH_FREQUENCY", headers=ctx["bob_headers"]).json()["data"]["total"] == 1
+        assert client.get("/api/v1/anomalies?rule_code=HIGH_FREQUENCY", headers=ctx["admin_headers"]).json()["data"]["total"] == 1
 
-        # Bob cannot see Alice's alerts!
-        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["bob_headers"]).json()["data"]["total"] == 0
+        # Bob gets 403 on all anomaly alerts!
+        assert client.get("/api/v1/anomalies?rule_code=LARGE_AMOUNT", headers=ctx["bob_headers"]).status_code == 403
     finally:
         client.__exit__(None, None, None)
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { roleHomePath } from "../components/ProtectedRoute";
 
 export function RegisterPage() {
   const { register, login } = useAuth();
@@ -32,7 +33,7 @@ export function RegisterPage() {
     const loginRes = await login(email.trim(), password);
     setSubmitting(false);
     if (loginRes.ok) {
-      navigate("/", { replace: true });
+      navigate(roleHomePath(loginRes.user?.role), { replace: true });
     } else {
       navigate("/login", { replace: true });
     }
