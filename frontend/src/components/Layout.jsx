@@ -1,23 +1,36 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "./BrandLogo";
+import {
+  AlertIcon,
+  BellIcon,
+  DashboardIcon,
+  DuplicateIcon,
+  HistoryIcon,
+  LedgerIcon,
+  MenuIcon,
+  PayIcon,
+  UserIcon,
+  UsersIcon,
+} from "./Icons";
 
 const STUDENT_NAV = [
-  { to: "/student", label: "Dashboard", end: true },
-  { to: "/pay", label: "Pay Fee" },
-  { to: "/payments", label: "My Payments" },
-  { to: "/notifications", label: "Notifications" },
-  { to: "/profile", label: "Profile" },
+  { to: "/student", label: "Dashboard", end: true, icon: DashboardIcon },
+  { to: "/pay", label: "Pay Fee", icon: PayIcon },
+  { to: "/payments", label: "My Payments", icon: HistoryIcon },
+  { to: "/notifications", label: "Notifications", icon: BellIcon },
+  { to: "/profile", label: "Profile", icon: UserIcon },
 ];
 
 const ADMIN_NAV = [
-  { to: "/admin", label: "Overview", end: true },
-  { to: "/admin/payments", label: "All Payments" },
-  { to: "/admin/ledger", label: "Ledger" },
-  { to: "/admin/duplicates", label: "Duplicate Detection" },
-  { to: "/admin/anomalies", label: "Anomaly Alerts" },
-  { to: "/admin/users", label: "Users" },
-  { to: "/admin/profile", label: "Profile" },
+  { to: "/admin", label: "Overview", end: true, icon: DashboardIcon },
+  { to: "/admin/payments", label: "All Payments", icon: HistoryIcon },
+  { to: "/admin/ledger", label: "Ledger", icon: LedgerIcon },
+  { to: "/admin/duplicates", label: "Duplicate Detection", icon: DuplicateIcon },
+  { to: "/admin/anomalies", label: "Anomaly Alerts", icon: AlertIcon },
+  { to: "/admin/users", label: "Users", icon: UsersIcon },
+  { to: "/admin/profile", label: "Profile", icon: UserIcon },
 ];
 
 export function Layout() {
@@ -31,7 +44,7 @@ export function Layout() {
 
   const handleLogout = () => {
     logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (
@@ -50,28 +63,29 @@ export function Layout() {
         }`}
       >
         <div className="border-b border-slate-200 px-5 py-4">
-          <div className="text-sm font-bold tracking-tight text-slate-900">EduPay Ledger</div>
-          <div className="mt-1 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-teal-800 ring-1 ring-inset ring-teal-200">
+          <BrandLogo size={32} />
+          <div className="mt-2 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal-800 ring-1 ring-inset ring-teal-200">
             Simulation only, no real money
           </div>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Primary">
-          {visibleItems.map((item) => (
+          {visibleItems.map(({ to, label, end, icon: Icon }) => (
             <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
+              key={to}
+              to={to}
+              end={end}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-blue-50 text-blue-900"
+                    ? "bg-[#0F294A] text-white"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`
               }
             >
-              {item.label}
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>
@@ -90,7 +104,7 @@ export function Layout() {
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden"
               aria-label="Toggle navigation"
             >
-              <span className="text-lg leading-none">☰</span>
+              <MenuIcon className="h-5 w-5" />
             </button>
             <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
               Simulation only, no real money

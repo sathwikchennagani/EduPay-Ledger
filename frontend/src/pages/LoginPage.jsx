@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "../components/BrandLogo";
 import { roleHomePath } from "../components/ProtectedRoute";
 
 export function LoginPage() {
@@ -26,16 +27,21 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="page-fade w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6">
-          <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
-            Simulation only
-          </span>
+          <Link to="/" className="inline-block">
+            <BrandLogo size={36} />
+          </Link>
+          <div className="mt-3">
+            <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
+              Simulation only, no real money
+            </span>
+          </div>
           <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
-            Sign in to Idempotent Ledger
+            Sign in to your portal
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Educational transaction validation simulator. No real money or card data.
+            Access your Student fee portal or Administrator ledger console.
           </p>
         </div>
 
@@ -57,8 +63,8 @@ export function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
-              placeholder="you@example.com"
+              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
+              placeholder="student@example.edu"
             />
           </div>
 
@@ -73,23 +79,23 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+            className="w-full rounded-lg bg-[#0F294A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
           >
             {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          Need an account?{" "}
-          <Link to="/register" className="font-medium text-blue-700 hover:underline">
-            Register
+          New student?{" "}
+          <Link to="/register" className="font-medium text-teal-700 hover:underline">
+            Register an account
           </Link>
         </p>
       </div>

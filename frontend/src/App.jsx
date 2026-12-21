@@ -7,6 +7,7 @@ import { AdminPanelPage } from "./pages/AdminPanelPage";
 import { AnomaliesPage } from "./pages/AnomaliesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DuplicatesPage } from "./pages/DuplicatesPage";
+import { LandingPage } from "./pages/LandingPage";
 import { LedgerPage } from "./pages/LedgerPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -17,10 +18,10 @@ import { SubmitTransactionPage } from "./pages/SubmitTransactionPage";
 import { TransactionDetailPage } from "./pages/TransactionDetailPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 
-function RoleHomeRedirect() {
+function HomeRoute() {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LandingPage />;
   return <Navigate to={roleHomePath(user.role)} replace />;
 }
 
@@ -33,7 +34,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
-            <Route path="/" element={<RoleHomeRedirect />} />
+            <Route path="/" element={<HomeRoute />} />
 
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
@@ -68,7 +69,7 @@ export function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<RoleHomeRedirect />} />
+            <Route path="*" element={<HomeRoute />} />
           </Routes>
         </ToastProvider>
       </AuthProvider>
