@@ -17,7 +17,7 @@ export function LoginPage() {
     const res = await login(email.trim(), password);
     setSubmitting(false);
     if (res.ok) {
-      navigate("/transactions", { replace: true });
+      navigate("/", { replace: true });
     } else {
       setError(res.result?.error || { code: "AUTH_ERROR", message: "Sign in failed." });
     }

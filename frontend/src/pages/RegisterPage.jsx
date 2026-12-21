@@ -32,7 +32,7 @@ export function RegisterPage() {
     const loginRes = await login(email.trim(), password);
     setSubmitting(false);
     if (loginRes.ok) {
-      navigate("/transactions", { replace: true });
+      navigate("/", { replace: true });
     } else {
       navigate("/login", { replace: true });
     }

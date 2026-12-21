@@ -5,6 +5,26 @@ import { useAuth } from "../auth/AuthContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { generateClientTxnId, generateIdempotencyKey } from "../utils/format";
 
+/**
+ * Increment a decimal string by +1.00 using integer string math (BigInt) so JS floats never touch money.
+ */
+function bumpAmountString(raw) {
+  const cleaned = String(raw || "").trim();
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(cleaned);
+  if (!match) return "101.00";
+  const sign = match[1];
+  const whole = match[2];
+  const frac = match[3] || "00";
+  const scale = Math.max(2, frac.length);
+  const scaledFrac = frac.padEnd(scale, "0");
+  const factor = 10n ** BigInt(scale);
+  const current = BigInt(whole + scaledFrac) * (sign === "-" ? -1n : 1n);
+  const next = current + factor;
+  const neg = next < 0n;
+  const absStr = (neg ? -next : next).toString().padStart(scale + 1, "0");
+  return `${neg ? "-" : ""}${absStr.slice(0, -scale)}.${absStr.slice(-scale)}`;
+}
+
 export function SubmitTransactionPage() {
   const { user } = useAuth();
   const [clientTxnId, setClientTxnId] = useState(() => generateClientTxnId());
@@ -18,6 +38,8 @@ export function SubmitTransactionPage() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [submitting, setSubmitting] = useState(false);
   const [lastResult, setLastResult] = useState(null);
+  const [simLogs, setSimLogs] = useState([]);
+  const [simLabel, setSimLabel] = useState("");
 
   const markIntentEdited = (setter) => (e) => {
     setter(e.target.value);
@@ -28,40 +50,71 @@ export function SubmitTransactionPage() {
     setClientTxnId(generateClientTxnId());
     setIdempotencyKey(generateIdempotencyKey());
     setLastResult(null);
+    setSimLogs([]);
+    setSimLabel("");
   };
 
-  const sendPayload = async (overrideKey, overrideBody) => {
-    const body = overrideBody || {
-      client_txn_id: clientTxnId,
-      user_id: user.id,
-      amount,
-      currency,
-      description: description === "" ? null : description,
-      simulation_mode: simulationMode,
-    };
-    const key = overrideKey || idempotencyKey;
+  const buildBody = (overrideAmount) => ({
+    client_txn_id: clientTxnId,
+    user_id: user.id,
+    amount: overrideAmount !== undefined ? overrideAmount : amount,
+    currency,
+    description: description === "" ? null : description,
+    simulation_mode: simulationMode,
+  });
+
+  const sendOnce = async (key, body) => {
+    const t0 = performance.now();
     try {
       const response = await apiClient.post("/transactions", body, {
         headers: { "Idempotency-Key": key },
       });
-      return normalizeApiResult(response);
+      return { ...normalizeApiResult(response), latencyMs: Math.round(performance.now() - t0) };
     } catch (err) {
-      return normalizeApiError(err);
+      return { ...normalizeApiError(err), latencyMs: Math.round(performance.now() - t0) };
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    const result = await sendPayload();
+    const result = await sendOnce(idempotencyKey, buildBody());
     setLastResult(result);
+    setSimLabel("Primary submission");
+    setSimLogs([{ index: 1, ...result }]);
     setSubmitting(false);
   };
 
   const handleRetrySameKey = async () => {
     setSubmitting(true);
-    const result = await sendPayload(idempotencyKey);
+    const result = await sendOnce(idempotencyKey, buildBody());
     setLastResult(result);
+    setSimLabel("Retry same request (same key & payload)");
+    setSimLogs((prev) => [{ index: prev.length + 1, ...result }, ...prev].slice(0, 20));
+    setSubmitting(false);
+  };
+
+  const handleConflictChangedAmount = async () => {
+    setSubmitting(true);
+    const alteredAmount = bumpAmountString(amount);
+    const result = await sendOnce(idempotencyKey, buildBody(alteredAmount));
+    setLastResult(result);
+    setSimLabel(`Conflict test (same key, changed amount ${amount} → ${alteredAmount})`);
+    setSimLogs((prev) => [{ index: prev.length + 1, ...result }, ...prev].slice(0, 20));
+    setSubmitting(false);
+  };
+
+  const handleFireTenParallel = async () => {
+    setSubmitting(true);
+    setSimLabel("10 parallel copies (same key & payload)");
+    const body = buildBody();
+    const promises = Array.from({ length: 10 }, (_, idx) =>
+      sendOnce(idempotencyKey, body).then((res) => ({ index: idx + 1, ...res }))
+    );
+    const results = await Promise.all(promises);
+    setSimLogs(results);
+    const firstNonReplay = results.find((r) => !r.replayed) || results[0];
+    setLastResult(firstNonReplay);
     setSubmitting(false);
   };
 
@@ -189,14 +242,6 @@ export function SubmitTransactionPage() {
             </button>
             <button
               type="button"
-              onClick={handleRetrySameKey}
-              disabled={submitting}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              Retry same key
-            </button>
-            <button
-              type="button"
               onClick={startNewIntent}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -209,8 +254,8 @@ export function SubmitTransactionPage() {
           <h2 className="text-sm font-semibold text-slate-900">Latest Response</h2>
           {!lastResult ? (
             <p className="mt-3 text-sm text-slate-500">
-              Submit the form to see the HTTP status, replay header, request ID, and resulting
-              ledger transaction.
+              Submit the form or trigger a simulation below to inspect the HTTP status, replay
+              header, request ID, and ledger outcome.
             </p>
           ) : (
             <div className="mt-4 space-y-3 text-sm">
@@ -270,6 +315,109 @@ export function SubmitTransactionPage() {
           )}
         </div>
       </div>
+
+      {/* Clearly labelled Simulation Panel */}
+      <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+              Simulation only
+            </span>
+            <h2 className="mt-1 text-base font-semibold text-slate-900">
+              Idempotency & Concurrency Simulation Panel
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Test replay safety, payload conflict rejection (`ERR_005`), and parallel submission
+              against the live PostgreSQL backend using the current form key.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleRetrySameKey}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+          >
+            Retry same request
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleConflictChangedAmount}
+            className="rounded-lg border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+          >
+            Reuse key with changed amount (+1.00)
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleFireTenParallel}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+          >
+            Fire 10 parallel copies
+          </button>
+        </div>
+
+        {simLogs.length > 0 ? (
+          <div className="mt-5 overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700">
+              {simLabel} — {simLogs.length} response{simLogs.length === 1 ? "" : "s"} (
+              {simLogs.filter((r) => r.replayed).length} replayed,{" "}
+              {simLogs.filter((r) => !r.replayed).length} fresh)
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">#</th>
+                    <th className="px-3 py-2">HTTP</th>
+                    <th className="px-3 py-2">Replayed?</th>
+                    <th className="px-3 py-2">Outcome</th>
+                    <th className="px-3 py-2">Request ID</th>
+                    <th className="px-3 py-2 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {simLogs.map((entry, idx) => (
+                    <tr key={`${entry.index}-${idx}`}>
+                      <td className="px-3 py-2 font-mono-tabular text-slate-500">{entry.index}</td>
+                      <td className="px-3 py-2 font-mono-tabular font-semibold text-slate-900">
+                        {entry.httpStatus || "ERR"}
+                      </td>
+                      <td className="px-3 py-2">
+                        {entry.replayed ? (
+                          <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700">
+                            replayed
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+                            fresh
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {entry.error ? (
+                          <span className="font-mono-tabular text-rose-700">{entry.error.code}</span>
+                        ) : (
+                          <StatusBadge value={entry.data?.status} />
+                        )}
+                      </td>
+                      <td className="px-3 py-2 font-mono-tabular text-slate-600">
+                        {entry.requestId || "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono-tabular text-slate-500">
+                        {entry.latencyMs} ms
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }

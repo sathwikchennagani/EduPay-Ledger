@@ -2,8 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AdminPanelPage } from "./pages/AdminPanelPage";
+import { AnomaliesPage } from "./pages/AnomaliesPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { DuplicatesPage } from "./pages/DuplicatesPage";
+import { LedgerPage } from "./pages/LedgerPage";
 import { LoginPage } from "./pages/LoginPage";
-import { PhasePlaceholderPage } from "./pages/PhasePlaceholderPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SubmitTransactionPage } from "./pages/SubmitTransactionPage";
 import { TransactionDetailPage } from "./pages/TransactionDetailPage";
@@ -19,21 +24,21 @@ export function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<Navigate to="/transactions" replace />} />
+              <Route path="/" element={<DashboardPage />} />
               <Route path="/submit" element={<SubmitTransactionPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/transactions/:id" element={<TransactionDetailPage />} />
-              <Route path="/ledger" element={<PhasePlaceholderPage title="Transaction Ledger" />} />
-              <Route path="/duplicates" element={<PhasePlaceholderPage title="Duplicate Detection" />} />
-              <Route path="/anomalies" element={<PhasePlaceholderPage title="Anomaly Alerts" />} />
-              <Route path="/profile" element={<PhasePlaceholderPage title="User Profile" />} />
+              <Route path="/ledger" element={<LedgerPage />} />
+              <Route path="/duplicates" element={<DuplicatesPage />} />
+              <Route path="/anomalies" element={<AnomaliesPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route element={<ProtectedRoute adminOnly />}>
-                <Route path="/admin" element={<PhasePlaceholderPage title="Admin Panel" />} />
+                <Route path="/admin" element={<AdminPanelPage />} />
               </Route>
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/transactions" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
