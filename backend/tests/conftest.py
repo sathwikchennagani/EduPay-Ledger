@@ -93,6 +93,7 @@ def clean_tables(owner_engine: Engine) -> Generator[None, None, None]:
     """Reset table data using the owner role between integration tests (never used by the app)."""
     yield
     with owner_engine.begin() as conn:
+        conn.execute(text("SET LOCAL lock_timeout = '10s'"))
         conn.execute(text("ALTER TABLE ledger_events DISABLE TRIGGER trg_ledger_events_no_truncate"))
         conn.execute(
             text(

@@ -111,16 +111,18 @@ def change_own_password(
     current_password: str,
     new_password: str,
 ) -> User:
-    if not verify_password(user.password_hash, current_password):
+    managed = db.execute(select(User).where(User.id == user.id)).scalar_one()
+    if not verify_password(managed.password_hash, current_password):
+        db.rollback()
         raise AppError(
             code=ErrorCode.AUTH_003,
             message="Current password is incorrect.",
             http_status=401,
         )
-    user.password_hash = hash_password(new_password)
+    managed.password_hash = hash_password(new_password)
     db.commit()
-    db.refresh(user)
-    return user
+    db.refresh(managed)
+    return managed
 
 
 def list_users(db: Session, *, page: int, page_size: int) -> tuple[list[User], int]:

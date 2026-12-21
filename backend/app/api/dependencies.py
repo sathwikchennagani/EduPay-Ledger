@@ -39,9 +39,15 @@ def get_current_user(
 
     user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if user is None:
+        db.rollback()
         raise AppError(ErrorCode.AUTH_001, "Authentication user not found.", http_status=401)
     if not user.is_active:
+        db.rollback()
         raise AppError(ErrorCode.AUTH_004, "Account is inactive.", http_status=403)
+    # Detach and end the read-only auth transaction so we never sit idle-in-transaction
+    # holding an AccessShareLock on `users` while the handler processes the request.
+    db.expunge(user)
+    db.rollback()
     return user
 
 

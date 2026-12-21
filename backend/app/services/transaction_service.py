@@ -365,4 +365,9 @@ def submit_transaction(
         request_id=request_id,
         raw_amount=parsed.raw_amount,
     )
-    return status_code, body, (accept.is_replay or was_already_terminal)
+    # For HOLD (202), replay reflects whether DB Txn 1 saw an existing key.
+    # For terminal results (201/422), replay reflects whether DB Txn 2 saw an already-terminal row:
+    # if a retry beats the initial acceptor between DB Txn 1 and DB Txn 2, exactly one request
+    # (the one that actually committed the transition) is non-replayed and all others are replayed.
+    is_replayed = accept.is_replay if status_code == 202 else was_already_terminal
+    return status_code, body, is_replayed

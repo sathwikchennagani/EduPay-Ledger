@@ -308,15 +308,26 @@ def test_hold_release_and_crash_recovery(
             # Simulate server crash right here — process_transaction never ran!
 
         # Client retries with same key -> finishes processing exactly once!
+        # No prior terminal response existed, so this completing request is the non-replayed winner.
         rec = client.post(
             "/api/v1/transactions",
             json=crash_body,
             headers={**ctx["alice_headers"], "Idempotency-Key": crash_key},
         )
         assert rec.status_code == 201
-        assert rec.headers.get("Idempotent-Replayed") == "true"
+        assert "Idempotent-Replayed" not in rec.headers
         assert rec.json()["data"]["status"] == "COMMITTED"
         assert rec.json()["data"]["event_count"] == 4
+
+        # Any subsequent retry after completion IS replayed verbatim.
+        rec2 = client.post(
+            "/api/v1/transactions",
+            json=crash_body,
+            headers={**ctx["alice_headers"], "Idempotency-Key": crash_key},
+        )
+        assert rec2.status_code == 201
+        assert rec2.headers.get("Idempotent-Replayed") == "true"
+        assert rec2.json() == rec.json()
 
         with _session_factory(app_engine)() as db:
             assert db.execute(select(func.count(LedgerEvent.event_id)).where(
