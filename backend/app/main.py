@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
-from app.api.routers import admin_users, auth, health, users
+from app.api.routers import admin_ledger, admin_users, auth, health, users
 from app.core.config import Settings, get_settings
 from app.core.database import init_db, reset_db_state
 from app.exceptions.handlers import register_exception_handlers
@@ -60,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(users.router, prefix="/api/v1")
     app.include_router(admin_users.router, prefix="/api/v1")
+    app.include_router(admin_ledger.router, prefix="/api/v1")
     return app
 
 
