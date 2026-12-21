@@ -83,9 +83,9 @@ export function AdminPanelPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Panel</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Users & Pending Reviews</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Verify ledger hash chains, release held transactions, and manage user activation.
+          Manage Student & Admin accounts, release held fee payments, and run ledger integrity checks.
         </p>
       </div>
 
@@ -163,7 +163,7 @@ export function AdminPanelPage() {
                 {held.map((tx) => (
                   <tr key={tx.id}>
                     <td className="px-3 py-2 font-mono-tabular">
-                      <Link to={`/transactions/${tx.id}`} className="text-blue-700 hover:underline">
+                      <Link to={`/admin/payments/${tx.id}`} className="text-blue-900 hover:text-teal-700 hover:underline">
                         {tx.client_txn_id}
                       </Link>
                     </td>

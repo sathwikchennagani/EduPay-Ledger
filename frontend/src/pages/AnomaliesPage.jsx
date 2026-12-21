@@ -134,10 +134,10 @@ export function AnomaliesPage() {
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
                 {alert.transaction_id ? (
                   <Link
-                    to={`/transactions/${alert.transaction_id}`}
-                    className="font-medium text-blue-700 hover:underline"
+                    to={`/admin/payments/${alert.transaction_id}`}
+                    className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
                   >
-                    Transaction: {alert.client_txn_id || alert.transaction_id}
+                    Payment Reference: {alert.client_txn_id || alert.transaction_id}
                   </Link>
                 ) : null}
                 <span>Created: {formatTimestamp(alert.created_at)}</span>

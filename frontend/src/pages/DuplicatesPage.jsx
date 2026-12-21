@@ -89,15 +89,7 @@ export function DuplicatesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           title="No duplicate attempts detected"
-          description="Use the simulation panel on Submit Transaction to trigger replays or payload conflicts."
-          action={
-            <Link
-              to="/submit"
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-            >
-              Open Simulation Panel
-            </Link>
-          }
+          description="Duplicate retries and changed-detail conflicts (ERR_005) from student fee payments will appear here."
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -123,8 +115,8 @@ export function DuplicatesPage() {
                     </td>
                     <td className="px-4 py-3 font-mono-tabular">
                       <Link
-                        to={`/transactions/${dup.transaction_id}`}
-                        className="font-medium text-blue-700 hover:underline"
+                        to={`/admin/payments/${dup.transaction_id}`}
+                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
                       >
                         {dup.client_txn_id || shortHash(dup.transaction_id)}
                       </Link>

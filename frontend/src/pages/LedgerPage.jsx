@@ -14,6 +14,21 @@ export function LedgerPage() {
   const [appliedState, setAppliedState] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [verifyReport, setVerifyReport] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+
+  const runIntegrityCheck = async () => {
+    setVerifying(true);
+    setError(null);
+    try {
+      const res = await apiClient.get("/admin/ledger/verify");
+      setVerifyReport(res.data?.data || null);
+    } catch (err) {
+      setError(normalizeApiError(err).error);
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -42,39 +57,72 @@ export function LedgerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Transaction Ledger</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Fee Payment Ledger</h1>
           <p className="mt-1 text-sm text-slate-600">
             Append-only SHA-256 hash-chained state transitions ({total} events). Tamper-evident, not tamper-proof.
           </p>
         </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(1);
-            setAppliedState(newState);
-          }}
-          className="flex gap-2"
-        >
-          <select
-            value={newState}
-            onChange={(e) => setNewState(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All states</option>
-            <option value="RECEIVED">RECEIVED</option>
-            <option value="VALIDATED">VALIDATED</option>
-            <option value="PROCESSING">PROCESSING</option>
-            <option value="COMMITTED">COMMITTED</option>
-            <option value="REJECTED">REJECTED</option>
-          </select>
+        <div className="flex flex-wrap gap-2">
           <button
-            type="submit"
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            type="button"
+            disabled={verifying}
+            onClick={runIntegrityCheck}
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
           >
-            Filter
+            {verifying ? "Checking…" : "Check Ledger Integrity"}
           </button>
-        </form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              setAppliedState(newState);
+            }}
+            className="flex gap-2"
+          >
+            <select
+              value={newState}
+              onChange={(e) => setNewState(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="">All states</option>
+              <option value="RECEIVED">RECEIVED</option>
+              <option value="VALIDATED">VALIDATED</option>
+              <option value="PROCESSING">PROCESSING</option>
+              <option value="COMMITTED">COMMITTED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+            <button
+              type="submit"
+              className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-950"
+            >
+              Filter
+            </button>
+          </form>
+        </div>
       </div>
+
+      {verifyReport ? (
+        <div
+          className={`rounded-xl border p-4 text-sm ${
+            verifyReport.valid
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-rose-200 bg-rose-50 text-rose-900"
+          }`}
+        >
+          <p className="font-semibold">
+            {verifyReport.valid ? "ALL CHAINS VALID" : "TAMPER DETECTED"}
+          </p>
+          <p className="mt-1 text-xs">
+            Checked {verifyReport.transactions_checked} fee payments and{" "}
+            {verifyReport.events_checked} ledger events. {verifyReport.tamper_model}
+          </p>
+          {verifyReport.first_broken_event ? (
+            <pre className="mt-2 overflow-x-auto rounded bg-white p-2 font-mono-tabular text-[11px] text-rose-800">
+              {JSON.stringify(verifyReport.first_broken_event, null, 2)}
+            </pre>
+          ) : null}
+        </div>
+      ) : null}
 
       {loading ? (
         <LoadingState label="Loading ledger events…" />
@@ -91,7 +139,7 @@ export function LedgerPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 text-left font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Transaction</th>
+                  <th className="px-4 py-3">Payment Reference</th>
                   <th className="px-4 py-3">Seq</th>
                   <th className="px-4 py-3">Transition</th>
                   <th className="px-4 py-3">Reason</th>
@@ -104,8 +152,8 @@ export function LedgerPage() {
                   <tr key={ev.event_id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono-tabular">
                       <Link
-                        to={`/transactions/${ev.transaction_id}`}
-                        className="font-medium text-blue-700 hover:underline"
+                        to={`/admin/payments/${ev.transaction_id}`}
+                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
                       >
                         {ev.client_txn_id || shortHash(ev.transaction_id)}
                       </Link>
