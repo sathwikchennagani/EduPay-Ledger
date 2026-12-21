@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiClient, normalizeApiError } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
 import { formatTimestamp } from "../utils/format";
 
 export function TransactionsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+  const detailPrefix = isAdmin ? "/admin/payments" : "/payments";
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -69,17 +73,23 @@ export function TransactionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">All Transactions</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {isAdmin ? "All Payments" : "My Payments"}
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Server-side paginated and filtered ledger transactions ({total} matching).
+            {isAdmin
+              ? `All student fee payments across EduPay Ledger (${total} matching).`
+              : `Your fee payment history, receipts, and status timelines (${total} matching).`}
           </p>
         </div>
-        <Link
-          to="/submit"
-          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-        >
-          New Transaction
-        </Link>
+        {!isAdmin ? (
+          <Link
+            to="/pay"
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            Pay Fee
+          </Link>
+        ) : null}
       </div>
 
       <form
@@ -157,15 +167,17 @@ export function TransactionsPage() {
         <ErrorState code={error.code} message={error.message} onRetry={load} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No transactions found"
-          description="Try adjusting your filters or submit a simulated transaction."
+          title="No fee payments found"
+          description="Try adjusting your filters or submit a simulated college fee payment."
           action={
-            <Link
-              to="/submit"
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-            >
-              Submit Transaction
-            </Link>
+            !isAdmin ? (
+              <Link
+                to="/pay"
+                className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              >
+                Pay Fee
+              </Link>
+            ) : null
           }
         />
       ) : (
@@ -174,12 +186,12 @@ export function TransactionsPage() {
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Client Txn ID</th>
+                  <th className="px-4 py-3">Payment Reference</th>
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Mode</th>
-                  <th className="px-4 py-3">Events</th>
-                  <th className="px-4 py-3">Created</th>
+                  <th className="px-4 py-3">Steps</th>
+                  <th className="px-4 py-3">Submitted</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -187,8 +199,8 @@ export function TransactionsPage() {
                   <tr key={tx.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono-tabular">
                       <Link
-                        to={`/transactions/${tx.id}`}
-                        className="font-medium text-blue-700 hover:underline"
+                        to={`${detailPrefix}/${tx.id}`}
+                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
                       >
                         {tx.client_txn_id}
                       </Link>

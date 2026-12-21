@@ -52,12 +52,14 @@ export function TransactionDetailPage() {
   if (error && !tx) return <ErrorState code={error.code} message={error.message} onRetry={load} />;
   if (!tx) return null;
 
+  const backPath = user?.role === "ADMIN" ? "/admin/payments" : "/payments";
+  const backLabel = user?.role === "ADMIN" ? "← Back to All Payments" : "← Back to My Payments";
   return (
-    <div className="space-y-6">
+    <div className="page-fade space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/transactions" className="text-xs font-medium text-blue-700 hover:underline">
-            ← Back to All Transactions
+          <Link to={backPath} className="text-xs font-medium text-teal-700 hover:underline">
+            {backLabel}
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="font-mono-tabular text-2xl font-bold text-slate-900">
@@ -65,6 +67,9 @@ export function TransactionDetailPage() {
             </h1>
             <StatusBadge value={tx.status} />
           </div>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Payment reference · {tx.description || "College fee payment"}
+          </p>
         </div>
         {user?.role === "ADMIN" && tx.status === "RECEIVED" && tx.simulation_mode === "HOLD" ? (
           <button
@@ -124,7 +129,7 @@ export function TransactionDetailPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">Hash-Chained Ledger Timeline</h2>
+          <h2 className="text-base font-semibold text-slate-900">Payment Status Timeline</h2>
           <span className="text-xs text-slate-500">Tamper-evident (not tamper-proof)</span>
         </div>
 
