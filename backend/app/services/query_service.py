@@ -1,0 +1,393 @@
+"""Read/query service with strict per-user scoping, server-side pagination, and Decimal-safe aggregates."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.exceptions.codes import AppError, ErrorCode
+from app.models.anomaly import AnomalyAlert
+from app.models.duplicate import DuplicateAttempt
+from app.models.ledger import LedgerEvent
+from app.models.transaction import Transaction
+from app.models.user import User
+from app.services.transaction_service import serialize_transaction
+from app.services.validation_service import format_money
+
+
+def serialize_ledger_event(ev: LedgerEvent, client_txn_id: str | None = None) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "event_id": str(ev.event_id),
+        "transaction_id": str(ev.transaction_id),
+        "sequence_no": ev.sequence_no,
+        "previous_state": ev.previous_state,
+        "new_state": ev.new_state,
+        "reason_code": ev.reason_code,
+        "metadata": ev.event_metadata or {},
+        "created_at": ev.created_at.isoformat(),
+        "previous_hash": ev.previous_hash,
+        "event_hash": ev.event_hash,
+    }
+    if client_txn_id is not None:
+        data["client_txn_id"] = client_txn_id
+    return data
+
+
+def serialize_duplicate(dup: DuplicateAttempt, client_txn_id: str | None = None) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "id": str(dup.id),
+        "user_id": str(dup.user_id),
+        "idempotency_key": dup.idempotency_key,
+        "transaction_id": str(dup.transaction_id),
+        "attempt_type": dup.attempt_type,
+        "request_hash": dup.request_hash,
+        "created_at": dup.created_at.isoformat(),
+    }
+    if client_txn_id is not None:
+        data["client_txn_id"] = client_txn_id
+    return data
+
+
+def serialize_anomaly(alert: AnomalyAlert, client_txn_id: str | None = None) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "id": str(alert.id),
+        "user_id": str(alert.user_id),
+        "transaction_id": str(alert.transaction_id) if alert.transaction_id else None,
+        "rule_code": alert.rule_code,
+        "severity": alert.severity,
+        "details": alert.details,
+        "window_start": alert.window_start.isoformat(),
+        "status": alert.status,
+        "created_at": alert.created_at.isoformat(),
+    }
+    if client_txn_id is not None:
+        data["client_txn_id"] = client_txn_id
+    return data
+
+
+def list_transactions(
+    db: Session,
+    *,
+    viewer: User,
+    page: int,
+    page_size: int,
+    search: str | None = None,
+    status: str | None = None,
+    currency: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    min_amount: Decimal | None = None,
+    max_amount: Decimal | None = None,
+) -> dict[str, Any]:
+    filters = []
+    if viewer.role != "ADMIN":
+        filters.append(Transaction.user_id == viewer.id)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Transaction.client_txn_id.ilike(pattern),
+                Transaction.description.ilike(pattern),
+            )
+        )
+    if status:
+        filters.append(Transaction.status == status.strip().upper())
+    if currency:
+        filters.append(Transaction.currency == currency.strip().upper())
+    if date_from is not None:
+        filters.append(Transaction.created_at >= date_from)
+    if date_to is not None:
+        filters.append(Transaction.created_at <= date_to)
+    if min_amount is not None:
+        filters.append(Transaction.amount >= min_amount)
+    if max_amount is not None:
+        filters.append(Transaction.amount <= max_amount)
+
+    total = int(db.execute(select(func.count(Transaction.id)).where(*filters)).scalar_one())
+    offset = (page - 1) * page_size
+    rows = (
+        db.execute(
+            select(Transaction)
+            .where(*filters)
+            .order_by(Transaction.created_at.desc(), Transaction.id.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "items": [serialize_transaction(tx) for tx in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def get_transaction_for_viewer(
+    db: Session,
+    *,
+    viewer: User,
+    transaction_id: uuid.UUID,
+) -> dict[str, Any]:
+    stmt = select(Transaction).where(Transaction.id == transaction_id)
+    if viewer.role != "ADMIN":
+        stmt = stmt.where(Transaction.user_id == viewer.id)
+    tx = db.execute(stmt).scalar_one_or_none()
+    if tx is None:
+        raise AppError(ErrorCode.RES_001, "Transaction not found.", http_status=404)
+    return serialize_transaction(tx)
+
+
+def get_transaction_ledger_for_viewer(
+    db: Session,
+    *,
+    viewer: User,
+    transaction_id: uuid.UUID,
+) -> dict[str, Any]:
+    stmt = select(Transaction).where(Transaction.id == transaction_id)
+    if viewer.role != "ADMIN":
+        stmt = stmt.where(Transaction.user_id == viewer.id)
+    tx = db.execute(stmt).scalar_one_or_none()
+    if tx is None:
+        raise AppError(ErrorCode.RES_001, "Transaction not found.", http_status=404)
+    events = (
+        db.execute(
+            select(LedgerEvent)
+            .where(LedgerEvent.transaction_id == tx.id)
+            .order_by(LedgerEvent.sequence_no.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "transaction_id": str(tx.id),
+        "client_txn_id": tx.client_txn_id,
+        "status": tx.status,
+        "event_count": tx.event_count,
+        "last_event_hash": tx.last_event_hash,
+        "events": [serialize_ledger_event(ev) for ev in events],
+    }
+
+
+def list_ledger_events(
+    db: Session,
+    *,
+    viewer: User,
+    page: int,
+    page_size: int,
+    transaction_id: uuid.UUID | None = None,
+    new_state: str | None = None,
+) -> dict[str, Any]:
+    filters = []
+    if viewer.role != "ADMIN":
+        filters.append(Transaction.user_id == viewer.id)
+    if transaction_id is not None:
+        filters.append(LedgerEvent.transaction_id == transaction_id)
+    if new_state:
+        filters.append(LedgerEvent.new_state == new_state.strip().upper())
+
+    count_stmt = (
+        select(func.count(LedgerEvent.event_id))
+        .join(Transaction, Transaction.id == LedgerEvent.transaction_id)
+        .where(*filters)
+    )
+    total = int(db.execute(count_stmt).scalar_one())
+    offset = (page - 1) * page_size
+    rows = db.execute(
+        select(LedgerEvent, Transaction.client_txn_id)
+        .join(Transaction, Transaction.id == LedgerEvent.transaction_id)
+        .where(*filters)
+        .order_by(LedgerEvent.created_at.desc(), LedgerEvent.sequence_no.desc())
+        .offset(offset)
+        .limit(page_size)
+    ).all()
+    return {
+        "items": [serialize_ledger_event(ev, client_txn_id=ctxn) for ev, ctxn in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def list_duplicate_attempts(
+    db: Session,
+    *,
+    viewer: User,
+    page: int,
+    page_size: int,
+    attempt_type: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    filters = []
+    if viewer.role != "ADMIN":
+        filters.append(DuplicateAttempt.user_id == viewer.id)
+    if attempt_type:
+        filters.append(DuplicateAttempt.attempt_type == attempt_type.strip().upper())
+    if idempotency_key and idempotency_key.strip():
+        filters.append(DuplicateAttempt.idempotency_key.ilike(f"%{idempotency_key.strip()}%"))
+
+    total = int(db.execute(select(func.count(DuplicateAttempt.id)).where(*filters)).scalar_one())
+    offset = (page - 1) * page_size
+    rows = db.execute(
+        select(DuplicateAttempt, Transaction.client_txn_id)
+        .join(Transaction, Transaction.id == DuplicateAttempt.transaction_id)
+        .where(*filters)
+        .order_by(DuplicateAttempt.created_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    ).all()
+    return {
+        "items": [serialize_duplicate(dup, client_txn_id=ctxn) for dup, ctxn in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def list_anomalies(
+    db: Session,
+    *,
+    viewer: User,
+    page: int,
+    page_size: int,
+    status: str | None = None,
+    rule_code: str | None = None,
+    severity: str | None = None,
+) -> dict[str, Any]:
+    filters = []
+    if viewer.role != "ADMIN":
+        filters.append(AnomalyAlert.user_id == viewer.id)
+    if status:
+        filters.append(AnomalyAlert.status == status.strip().upper())
+    if rule_code:
+        filters.append(AnomalyAlert.rule_code == rule_code.strip().upper())
+    if severity:
+        filters.append(AnomalyAlert.severity == severity.strip().upper())
+
+    total = int(db.execute(select(func.count(AnomalyAlert.id)).where(*filters)).scalar_one())
+    offset = (page - 1) * page_size
+    rows = db.execute(
+        select(AnomalyAlert, Transaction.client_txn_id)
+        .outerjoin(Transaction, Transaction.id == AnomalyAlert.transaction_id)
+        .where(*filters)
+        .order_by(AnomalyAlert.created_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    ).all()
+    return {
+        "items": [serialize_anomaly(alert, client_txn_id=ctxn) for alert, ctxn in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def update_anomaly_status(
+    db: Session,
+    *,
+    alert_id: uuid.UUID,
+    new_status: str,
+) -> dict[str, Any]:
+    alert = db.execute(select(AnomalyAlert).where(AnomalyAlert.id == alert_id)).scalar_one_or_none()
+    if alert is None:
+        raise AppError(ErrorCode.RES_001, "Anomaly alert not found.", http_status=404)
+    alert.status = new_status
+    db.commit()
+    db.refresh(alert)
+    return serialize_anomaly(alert)
+
+
+def get_dashboard_summary(db: Session, *, viewer: User) -> dict[str, Any]:
+    tx_filter = [] if viewer.role == "ADMIN" else [Transaction.user_id == viewer.id]
+    dup_filter = [] if viewer.role == "ADMIN" else [DuplicateAttempt.user_id == viewer.id]
+    anom_filter = [] if viewer.role == "ADMIN" else [AnomalyAlert.user_id == viewer.id]
+
+    status_rows = db.execute(
+        select(Transaction.status, func.count(Transaction.id))
+        .where(*tx_filter)
+        .group_by(Transaction.status)
+    ).all()
+    status_breakdown: dict[str, int] = {
+        "RECEIVED": 0,
+        "VALIDATED": 0,
+        "PROCESSING": 0,
+        "COMMITTED": 0,
+        "REJECTED": 0,
+    }
+    for st, cnt in status_rows:
+        status_breakdown[st] = int(cnt)
+
+    total = sum(status_breakdown.values())
+    committed = status_breakdown["COMMITTED"]
+    rejected = status_breakdown["REJECTED"]
+    pending = status_breakdown["RECEIVED"] + status_breakdown["VALIDATED"] + status_breakdown["PROCESSING"]
+
+    duplicate_attempts = int(
+        db.execute(select(func.count(DuplicateAttempt.id)).where(*dup_filter)).scalar_one()
+    )
+    open_anomalies = int(
+        db.execute(
+            select(func.count(AnomalyAlert.id)).where(*anom_filter, AnomalyAlert.status == "OPEN")
+        ).scalar_one()
+    )
+
+    # Strictly per-currency committed totals (never summed across currencies!).
+    currency_rows = db.execute(
+        select(
+            Transaction.currency,
+            func.count(Transaction.id),
+            func.coalesce(func.sum(Transaction.amount), Decimal("0")),
+        )
+        .where(*tx_filter, Transaction.status == "COMMITTED")
+        .group_by(Transaction.currency)
+        .order_by(Transaction.currency.asc())
+    ).all()
+    totals_by_currency: list[dict[str, Any]] = [
+        {
+            "currency": currency,
+            "count": int(cnt),
+            "committed_amount": format_money(Decimal(total_amt)),
+        }
+        for currency, cnt, total_amt in currency_rows
+    ]
+
+    # Daily volume grouped strictly by (day, currency) for committed transactions.
+    day_col = cast(func.timezone("UTC", Transaction.created_at), Date)
+    volume_rows = db.execute(
+        select(
+            day_col.label("day"),
+            Transaction.currency,
+            func.count(Transaction.id),
+            func.coalesce(func.sum(Transaction.amount), Decimal("0")),
+        )
+        .where(*tx_filter, Transaction.status == "COMMITTED")
+        .group_by(day_col, Transaction.currency)
+        .order_by(day_col.asc(), Transaction.currency.asc())
+    ).all()
+    volume_over_time: list[dict[str, Any]] = [
+        {
+            "date": day.isoformat(),
+            "currency": currency,
+            "count": int(cnt),
+            "amount": format_money(Decimal(amt)),
+        }
+        for day, currency, cnt, amt in volume_rows
+    ]
+
+    return {
+        "cards": {
+            "total": total,
+            "committed": committed,
+            "rejected": rejected,
+            "duplicate_attempts": duplicate_attempts,
+            "pending": pending,
+            "open_anomalies": open_anomalies,
+        },
+        "status_breakdown": status_breakdown,
+        "totals_by_currency": totals_by_currency,
+        "volume_over_time": volume_over_time,
+    }
