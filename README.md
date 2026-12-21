@@ -1,8 +1,24 @@
-# Idempotent Digital Transaction Validation & State-Integrity Ledger
+# EduPay Ledger — Idempotent College Fee Payment Portal
 
-> **Simulation only** — This project is an **educational transaction simulator**, not a bank or payment gateway. Never enter, store, or transmit real money, card numbers, PANs, CVVs, or bank account details.
+> **Simulation only, no real money** — This project is an **educational college fee payment simulator**, not a bank, college portal, or payment gateway. Never enter, store, or transmit real money, card numbers, PANs, CVVs, UPI IDs, or bank account details.
 
-A full-stack reference implementation demonstrating **database-guaranteed idempotency**, strict state-machine enforcement, **append-only SHA-256 tamper-evident ledger chains**, post-commit anomaly detection, and multi-worker concurrency correctness using **PostgreSQL 16**, **FastAPI**, **SQLAlchemy 2.x**, and **React + Vite + Tailwind CSS**.
+EduPay Ledger upgrades the Idempotent Digital Transaction Validation & State-Integrity Ledger into a dual-role college fee payment portal (previous baseline tagged **`working-v1`**; portal upgrade on branch **`feat/edupay-ledger`**). It demonstrates **database-guaranteed idempotency**, strict state-machine enforcement, **append-only SHA-256 tamper-evident ledger chains**, post-commit anomaly detection, and strict Student vs Admin access control using **PostgreSQL 16**, **FastAPI**, **SQLAlchemy 2.x**, and **React + Vite + Tailwind CSS**.
+
+## Student & Admin Experiences
+
+- **Public Landing Page (`/`)**: Original SVG logo, hero, features, how it works, login/register CTAs, and prominent *"Simulation only, no real money"* notices.
+- **Student Portal** (display name for existing backend role `USER`):
+  - **Dashboard (`/student`)**: Total paid (INR default, other currencies kept separate), successful, rejected, and pending counts, plus recent activity.
+  - **Pay Fee (`/pay`)**: Choose Fee Type (`Tuition`, `Exam`, `Hostel`, `Library`, `Transport`) and Semester (`Semester 1`–`8`), stored in the existing `description` field (e.g., `Tuition fee - Semester 3`). Clear **Form → Review → Result** flow, exact outcome messages shown as both sliding toasts and result panel, and a collapsed **Demo tools** panel for retry/conflict/parallel tests.
+  - **My Payments (`/payments`, `/payments/:id`)**: Own history, search, filters, and step-by-step status timeline.
+  - **Notifications (`/notifications`)**: Persistent activity messages derived from the Student's own `transactions` and `duplicate_attempts` via additive **`GET /api/v1/notifications`** (no DB migration).
+  - **Profile (`/profile`)**: Account details and password change.
+- **Admin Portal** (backend role `ADMIN`):
+  - **Overview (`/admin`)**: Count-up KPIs for all payments, successful, rejected, pending, duplicate attempts, and open alerts, with exact SQL-matched Recharts charts.
+  - **All Payments (`/admin/payments`, `/admin/payments/:id`)**: Every student's payments with search, filters, and details.
+  - **Ledger (`/admin/ledger`)**: Global append-only ledger with inline **Check Ledger Integrity** button (`GET /api/v1/admin/ledger/verify`).
+  - **Duplicate Detection (`/admin/duplicates`)**, **Anomaly Alerts (`/admin/anomalies`)**, **Users & Pending Reviews (`/admin/users`)**, and **Profile (`/admin/profile`)**.
+- **Backend RBAC tightening**: `GET /api/v1/ledger`, `GET /api/v1/duplicates`, and `GET /api/v1/anomalies` are strictly **Admin-only** (`403 PERM_001` for Students). Students still access their own `GET /api/v1/transactions/{id}/ledger` (`404 RES_001` for others) for their status timeline. All existing table, column, route, and role names are unchanged.
 
 ---
 
@@ -159,4 +175,5 @@ $env:JWT_SECRET_KEY="<your-secret>"
 - **Single-node PostgreSQL:** All guarantees were verified against one PostgreSQL 16.16 instance.
 - **Inline post-commit anomaly detection:** Runs synchronously after commit right now; move to SQS consumers (see [docs/aws.md](docs/aws.md)) at higher throughput.
 - **Upstream notices:** `recharts@2.15.4` logs a deprecation notice recommending v3, and Rollup warns that the JS bundle exceeds 500 kB due to Recharts. Starlette 1.11.2 logs a test-only warning recommending `httpx2` in `TestClient`.
-- **Interactive browser QA pending:** Chrome DevTools remote debugging was unavailable during Phase 8 (`DevToolsActivePort` missing), so while all 10+ pages compile cleanly and passed live Vite-proxy API parity checks, visual desktop/mobile verification should be done manually at `http://localhost:5173`.
+- **Interactive browser QA pending:** Chrome DevTools remote debugging was unavailable during testing (`DevToolsActivePort` missing), so while all routes compile cleanly and passed live API parity and double-click/retry checks, manual visual checks on desktop and mobile widths are recommended at `http://localhost:5173`.
+- **Notifications are synthesized on read:** `GET /api/v1/notifications` derives messages from existing `transactions` and `duplicate_attempts` rows (no read/unread toggle table or database migration added).
