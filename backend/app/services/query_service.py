@@ -74,6 +74,7 @@ def list_transactions(
     viewer: User,
     page: int,
     page_size: int,
+    user_id: uuid.UUID | None = None,
     search: str | None = None,
     status: str | None = None,
     currency: str | None = None,
@@ -84,13 +85,23 @@ def list_transactions(
 ) -> dict[str, Any]:
     filters = []
     if viewer.role != "ADMIN":
+        if user_id is not None and user_id != viewer.id:
+            raise AppError(
+                ErrorCode.PERM_001,
+                "Students can only view their own fee payments.",
+                http_status=403,
+            )
         filters.append(Transaction.user_id == viewer.id)
+    elif user_id is not None:
+        filters.append(Transaction.user_id == user_id)
+
     if search and search.strip():
         pattern = f"%{search.strip()}%"
         filters.append(
             or_(
                 Transaction.client_txn_id.ilike(pattern),
                 Transaction.description.ilike(pattern),
+                User.email.ilike(pattern) if viewer.role == "ADMIN" else False,
             )
         )
     if status:
@@ -106,21 +117,32 @@ def list_transactions(
     if max_amount is not None:
         filters.append(Transaction.amount <= max_amount)
 
-    total = int(db.execute(select(func.count(Transaction.id)).where(*filters)).scalar_one())
-    offset = (page - 1) * page_size
-    rows = (
+    total = int(
         db.execute(
-            select(Transaction)
+            select(func.count(Transaction.id))
+            .join(User, User.id == Transaction.user_id)
             .where(*filters)
-            .order_by(Transaction.created_at.desc(), Transaction.id.desc())
-            .offset(offset)
-            .limit(page_size)
-        )
-        .scalars()
-        .all()
+        ).scalar_one()
     )
+    offset = (page - 1) * page_size
+    rows = db.execute(
+        select(Transaction, User.email)
+        .join(User, User.id == Transaction.user_id)
+        .where(*filters)
+        .order_by(Transaction.created_at.desc(), Transaction.id.desc())
+        .offset(offset)
+        .limit(page_size)
+    ).all()
+
+    items: list[dict[str, Any]] = []
+    for tx, email in rows:
+        item = serialize_transaction(tx)
+        if viewer.role == "ADMIN":
+            item["student_email"] = email
+        items.append(item)
+
     return {
-        "items": [serialize_transaction(tx) for tx in rows],
+        "items": items,
         "total": total,
         "page": page,
         "page_size": page_size,

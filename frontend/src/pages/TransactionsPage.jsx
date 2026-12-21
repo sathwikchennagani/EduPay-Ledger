@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiClient, normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
@@ -10,6 +10,8 @@ export function TransactionsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const detailPrefix = isAdmin ? "/admin/payments" : "/payments";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const userIdFilter = isAdmin ? searchParams.get("user_id") || "" : "";
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -30,6 +32,7 @@ export function TransactionsPage() {
     setError(null);
     try {
       const params = { page, page_size: pageSize, ...appliedFilters };
+      if (userIdFilter) params.user_id = userIdFilter;
       const res = await apiClient.get("/transactions", { params });
       const payload = res.data?.data;
       setItems(payload?.items || []);
@@ -39,7 +42,7 @@ export function TransactionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, appliedFilters]);
+  }, [page, appliedFilters, userIdFilter]);
 
   useEffect(() => {
     load();
@@ -91,6 +94,27 @@ export function TransactionsPage() {
           </Link>
         ) : null}
       </div>
+
+      {userIdFilter ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs text-teal-900">
+          <span>
+            Showing payment history for student ID:{" "}
+            <span className="font-mono-tabular font-semibold">{userIdFilter}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.delete("user_id");
+              setSearchParams(next);
+              setPage(1);
+            }}
+            className="font-semibold underline hover:text-teal-700"
+          >
+            Show all students
+          </button>
+        </div>
+      ) : null}
 
       <form
         onSubmit={applyFilters}
@@ -187,6 +211,7 @@ export function TransactionsPage() {
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Payment Reference</th>
+                  {isAdmin ? <th className="px-4 py-3">Student</th> : null}
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Mode</th>
@@ -210,6 +235,16 @@ export function TransactionsPage() {
                         </p>
                       ) : null}
                     </td>
+                    {isAdmin ? (
+                      <td className="px-4 py-3 text-xs text-slate-700">
+                        <Link
+                          to={`/admin/payments?user_id=${tx.user_id}`}
+                          className="hover:text-teal-700 hover:underline"
+                        >
+                          {tx.student_email || tx.user_id}
+                        </Link>
+                      </td>
+                    ) : null}
                     <td className="px-4 py-3 font-mono-tabular font-medium text-slate-900">
                       {tx.amount} <span className="text-slate-500">{tx.currency}</span>
                     </td>

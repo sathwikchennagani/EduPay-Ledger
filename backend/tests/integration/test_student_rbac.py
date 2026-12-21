@@ -137,5 +137,16 @@ def test_student_gets_403_on_all_admin_routes_and_404_on_other_student(
         # Student 1 still accesses their own payment details & timeline.
         assert client.get(f"/api/v1/transactions/{s1_tx_id}", headers=ctx["s1_h"]).status_code == 200
         assert client.get(f"/api/v1/transactions/{s1_tx_id}/ledger", headers=ctx["s1_h"]).status_code == 200
+
+        # Admin per-student payment history filter works and includes student_email.
+        adm_s1 = client.get(f"/api/v1/transactions?user_id={ctx['s1_id']}", headers=ctx["adm_h"]).json()["data"]
+        assert adm_s1["total"] == 1
+        assert adm_s1["items"][0]["student_email"] == "student1@college.edu"
+        adm_s2 = client.get(f"/api/v1/transactions?user_id={ctx['s2_id']}", headers=ctx["adm_h"]).json()["data"]
+        assert adm_s2["total"] == 0
+
+        # Student 2 cannot filter payments by Student 1's user_id (403 PERM_001).
+        stu_filter = client.get(f"/api/v1/transactions?user_id={ctx['s1_id']}", headers=ctx["s2_h"])
+        assert stu_filter.status_code == 403 and stu_filter.json()["error"]["code"] == "PERM_001"
     finally:
         client.__exit__(None, None, None)

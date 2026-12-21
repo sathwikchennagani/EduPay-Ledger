@@ -218,15 +218,23 @@ export function AdminPanelPage() {
                     </td>
                     <td className="px-3 py-2 text-slate-500">{formatTimestamp(u.created_at)}</td>
                     <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        disabled={isSelf || actionBusy === u.id}
-                        title={isSelf ? "Cannot deactivate your own admin account" : ""}
-                        onClick={() => toggleActive(u)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {u.is_active ? "Deactivate" : "Reactivate"}
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <Link
+                          to={`/admin/payments?user_id=${u.id}`}
+                          className="rounded-md border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-800 hover:bg-teal-100"
+                        >
+                          View Payments
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={isSelf || actionBusy === u.id}
+                          title={isSelf ? "Cannot deactivate your own admin account" : ""}
+                          onClick={() => toggleActive(u)}
+                          className="rounded-md border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {u.is_active ? "Deactivate" : "Reactivate"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
