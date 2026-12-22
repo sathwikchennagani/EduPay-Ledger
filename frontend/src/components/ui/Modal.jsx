@@ -9,7 +9,7 @@ const WIDTHS = {
 };
 
 /**
- * Accessible animated modal dialog with Escape-to-close and reduced-motion support.
+ * Accessible 3D pop-up modal dialog with soft glow, Escape-to-close, and reduced-motion support.
  */
 export function Modal({
   open,
@@ -38,7 +38,7 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="perspective-1000 fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -47,18 +47,18 @@ export function Modal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-navy-950/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-navy-950/55 backdrop-blur-[3px]"
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 6 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, scale: 0.9, rotateX: 10, y: 18 }}
+            animate={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
+            exit={{ opacity: 0, scale: 0.93, rotateX: -6, y: 12 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28 }}
             className={`relative z-10 w-full ${
               WIDTHS[size] || WIDTHS.md
-            } overflow-hidden rounded-[var(--radius-modal)] border border-border-subtle bg-surface shadow-[var(--shadow-modal)]`}
+            } overflow-hidden rounded-[var(--radius-modal)] border border-teal-200/50 bg-surface shadow-[var(--shadow-modal)]`}
           >
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
               <div>

@@ -1,5 +1,6 @@
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -52,6 +53,88 @@ const STEPS = [
   },
 ];
 
+function HeroGuaranteesCard() {
+  const ref = useRef(null);
+  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 220, damping: 24 });
+  const sy = useSpring(my, { stiffness: 220, damping: 24 });
+  const rotateX = useTransform(sy, [-0.5, 0.5], [7, -7]);
+  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
+
+  const onMove = (e) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    mx.set(px - 0.5);
+    my.set(py - 0.5);
+    setSpot({ x: px * 100, y: py * 100, active: true });
+  };
+
+  const onLeave = () => {
+    mx.set(0);
+    my.set(0);
+    setSpot((s) => ({ ...s, active: false }));
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      initial={{ opacity: 0, y: 18, scale: 0.94, rotateX: 8 }}
+      animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+      transition={{ duration: 0.38, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+      style={{ rotateX, rotateY, transformPerspective: 1000 }}
+      className="relative overflow-hidden rounded-2xl border border-teal-300/25 bg-white/10 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45),0_0_32px_rgba(45,212,191,0.14)] backdrop-blur will-change-transform"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(280px circle at ${spot.x}% ${spot.y}%, rgba(94, 234, 212, 0.22), transparent 65%)`,
+        }}
+      />
+      <div className="relative z-10">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
+          Built-In Guarantees
+        </p>
+        <ul className="mt-4 space-y-3 text-sm text-slate-100">
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+            <span>One payment per idempotency key, even across concurrent retries.</span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+            <span>
+              Changed payload on a reused key is rejected with{" "}
+              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">ERR_005</code>.
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+            <span>
+              Exact <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">Decimal</code> /{" "}
+              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">NUMERIC(20,6)</code> money — never floating point.
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+            <span>Tamper-evident hash chain verifiable on demand by Admins.</span>
+          </li>
+        </ul>
+        <p className="mt-5 border-t border-white/15 pt-4 text-xs text-slate-300">
+          Educational simulator only. Do not enter real bank, card, or UPI information.
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
 export function LandingPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -84,11 +167,11 @@ export function LandingPage() {
       <section className="relative overflow-hidden border-b border-navy-800 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-500/15 blur-3xl"
+          className="orb-float pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-400/20 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-12 h-80 w-80 rounded-full bg-navy-700/35 blur-3xl"
+          className="orb-float-slow pointer-events-none absolute -bottom-24 left-12 h-80 w-80 rounded-full bg-navy-700/40 blur-3xl"
         />
         <div
           aria-hidden="true"
@@ -140,45 +223,9 @@ export function LandingPage() {
             </div>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="md:col-span-5"
-          >
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-xl backdrop-blur">
-              <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
-                Built-In Guarantees
-              </p>
-              <ul className="mt-4 space-y-3 text-sm text-slate-100">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-                  <span>One payment per idempotency key, even across concurrent retries.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-                  <span>
-                    Changed payload on a reused key is rejected with{" "}
-                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">ERR_005</code>.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-                  <span>
-                    Exact <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">Decimal</code> /{" "}
-                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">NUMERIC(20,6)</code> money — never floating point.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-                  <span>Tamper-evident hash chain verifiable on demand by Admins.</span>
-                </li>
-              </ul>
-              <p className="mt-5 border-t border-white/15 pt-4 text-xs text-slate-300">
-                Educational simulator only. Do not enter real bank, card, or UPI information.
-              </p>
-            </div>
-          </motion.div>
+          <div className="md:col-span-5">
+            <HeroGuaranteesCard />
+          </div>
         </div>
       </section>
 

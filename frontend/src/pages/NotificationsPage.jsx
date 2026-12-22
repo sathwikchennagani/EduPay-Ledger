@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   AlertCircle,
   AlertTriangle,
@@ -133,12 +134,20 @@ export function NotificationsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {items.map((note) => {
+          {items.map((note, idx) => {
             const meta = KIND_META[note.kind] || KIND_META.info;
             const Icon = meta.icon;
             return (
-              <div
+              <motion.div
                 key={note.id}
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 360,
+                  damping: 28,
+                  delay: Math.min(idx * 0.04, 0.25),
+                }}
                 className={`card-lift rounded-[var(--radius-card)] border border-l-4 bg-surface p-4 shadow-[var(--shadow-card)] ${meta.border}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -167,7 +176,7 @@ export function NotificationsPage() {
                     {formatTimestamp(note.created_at)}
                   </span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
 

@@ -71,11 +71,11 @@ function bumpAmountString(raw) {
 }
 
 const PANEL_TONE = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-950",
-  info: "border-teal-200 bg-teal-50 text-teal-950",
-  warning: "border-amber-200 bg-amber-50 text-amber-950",
-  pending: "border-sky-200 bg-sky-50 text-sky-950",
-  error: "border-rose-200 bg-rose-50 text-rose-950",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-950 shadow-[var(--shadow-glow-success)]",
+  info: "border-teal-200 bg-teal-50 text-teal-950 shadow-[var(--shadow-glow-teal)]",
+  warning: "border-amber-200 bg-amber-50 text-amber-950 shadow-[var(--shadow-glow-warning)]",
+  pending: "border-sky-200 bg-sky-50 text-sky-950 shadow-[var(--shadow-glow-navy)]",
+  error: "border-rose-200 bg-rose-50 text-rose-950 shadow-[var(--shadow-glow-danger)]",
 };
 
 function AnimatedSuccessCheck() {
@@ -508,10 +508,14 @@ export function SubmitTransactionPage() {
 
       {/* Step 3: Result */}
       {step === "result" && lastOutcome ? (
-        <section
+        <motion.section
           key={resultTick}
-          className={`rounded-[var(--radius-card)] border p-6 shadow-[var(--shadow-card)] ${
-            shouldShake ? "shake-error" : "page-fade"
+          initial={shouldShake ? { scale: 0.96, opacity: 0.8 } : { opacity: 0, scale: 0.92, rotateX: 8, y: 12 }}
+          animate={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
+          transition={{ type: "spring", stiffness: 360, damping: 26 }}
+          style={{ transformPerspective: 900 }}
+          className={`rounded-[var(--radius-card)] border p-6 ${
+            shouldShake ? "shake-error" : ""
           } ${PANEL_TONE[lastOutcome.variant] || PANEL_TONE.info}`}
         >
           <div className="flex flex-wrap items-start gap-4">
@@ -573,7 +577,7 @@ export function SubmitTransactionPage() {
               New Payment
             </Button>
           </div>
-        </section>
+        </motion.section>
       ) : null}
 
       {/* Collapsed Demo Tools Panel */}

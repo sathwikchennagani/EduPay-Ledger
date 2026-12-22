@@ -29,14 +29,14 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
     <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
       {/* Left brand panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-10 text-white lg:flex xl:p-14">
-        {/* Subtle decorative geometry */}
+        {/* Floating ambient glowing orbs */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-500/15 blur-3xl"
+          className="orb-float pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-20 h-96 w-96 rounded-full bg-navy-700/40 blur-3xl"
+          className="orb-float-slow pointer-events-none absolute -bottom-28 -left-20 h-96 w-96 rounded-full bg-navy-700/45 blur-3xl"
         />
         <div
           aria-hidden="true"
@@ -112,7 +112,7 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
             </span>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-border-subtle bg-surface p-7 shadow-[var(--shadow-card)] sm:p-8">
+          <div className="rounded-[var(--radius-card)] border border-border-subtle bg-surface p-7 shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)] sm:p-8">
             <div className="mb-6">
               {badgeText ? (
                 <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
