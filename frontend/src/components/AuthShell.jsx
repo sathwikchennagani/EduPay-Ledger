@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ShieldCheck, LockKeyhole, GitCommitHorizontal } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 const HIGHLIGHTS = [
   {
@@ -91,7 +92,10 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
       </aside>
 
       {/* Right form panel */}
-      <main className="flex flex-col justify-center px-5 py-10 sm:px-8 lg:px-14">
+      <main className="relative flex flex-col justify-center px-5 py-10 sm:px-8 lg:px-14">
+        <div className="absolute right-5 top-5">
+          <ThemeToggle />
+        </div>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

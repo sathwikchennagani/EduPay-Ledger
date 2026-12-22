@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { Button, Card } from "../components/ui";
 
 const FEATURES = [
@@ -137,6 +138,7 @@ export function LandingPage() {
             <BrandLogo size={34} />
           </div>
           <nav className="flex items-center gap-2.5" aria-label="Authentication">
+            <ThemeToggle />
             <Link to="/login">
               <Button variant="ghost" size="sm">
                 Sign In
@@ -246,7 +248,7 @@ export function LandingPage() {
       </section>
 
       {/* How It Works */}
-      <section className="border-t border-border-subtle bg-surface">
+      <section className="border-t border-border-subtle bg-surface/65 backdrop-blur-[1px]">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight text-ink">How It Works</h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">

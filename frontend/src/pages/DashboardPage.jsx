@@ -29,6 +29,7 @@ import {
 import { apiClient, normalizeApiError } from "../api/client";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatCard } from "../components/StatCard";
+import { useTheme } from "../components/ThemeContext";
 import {
   Badge,
   Button,
@@ -148,6 +149,12 @@ function AdminDashboardSkeleton() {
 }
 
 export function DashboardPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const gridStroke = isDark ? "#1e3352" : "#e2e8f0";
+  const axisTickFill = isDark ? "#8397b3" : "#64748b";
+  const cursorFill = isDark ? "rgba(45, 212, 191, 0.08)" : "#f2f6fb";
+  const volumeBarFill = isDark ? "#14b8a6" : "#0f294a";
   const [summary, setSummary] = useState(null);
   const [selectedCurrency, setSelectedCurrency] = useState("INR");
   const [loading, setLoading] = useState(true);
@@ -365,21 +372,21 @@ export function DashboardPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={statusChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                     <XAxis
                       dataKey="status"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
+                      tick={{ fontSize: 11, fill: axisTickFill, fontWeight: 500 }}
                     />
                     <YAxis
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: "#64748b" }}
+                      tick={{ fontSize: 11, fill: axisTickFill }}
                     />
                     <Tooltip
-                      cursor={{ fill: "#f2f6fb" }}
+                      cursor={{ fill: cursorFill }}
                       content={<ChartTooltip suffix=" payments" />}
                     />
                     <Bar dataKey="count" radius={[7, 7, 0, 0]} maxBarSize={52}>
@@ -425,25 +432,25 @@ export function DashboardPage() {
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={volumeChartData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                       <XAxis
                         dataKey="date"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
+                        tick={{ fontSize: 11, fill: axisTickFill, fontWeight: 500 }}
                       />
                       <YAxis
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        tick={{ fontSize: 11, fill: axisTickFill }}
                       />
                       <Tooltip
-                        cursor={{ fill: "#f2f6fb" }}
+                        cursor={{ fill: cursorFill }}
                         content={<ChartTooltip suffix={` ${selectedCurrency}`} />}
                       />
                       <Bar
                         dataKey="amountNumeric"
-                        fill="#0f294a"
+                        fill={volumeBarFill}
                         radius={[7, 7, 0, 0]}
                         maxBarSize={52}
                       />

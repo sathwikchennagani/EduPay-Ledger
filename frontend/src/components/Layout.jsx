@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { BrandLogo } from "./BrandLogo";
+import { ThemeToggle } from "./ThemeToggle";
 import { Badge, Button } from "./ui";
 
 const STUDENT_NAV = [
@@ -319,6 +320,7 @@ export function Layout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             <div className="hidden items-center gap-2.5 sm:flex">
               <span
                 aria-hidden="true"
