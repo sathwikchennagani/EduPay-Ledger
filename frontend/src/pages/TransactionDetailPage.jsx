@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { DetailGrid } from "../components/DetailGrid";
 import { ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
 import {
@@ -269,21 +270,19 @@ export function TransactionDetailPage() {
                     </div>
 
                     <div className="mt-3 grid gap-2 text-xs text-ink-muted sm:grid-cols-2">
-                      <p title={ev.previous_hash || "null"}>
-                        <span className="font-semibold text-ink">prev:</span>{" "}
-                        <span className="font-mono-tabular">{shortHash(ev.previous_hash)}</span>
+                      <p title={ev.previous_hash || "First step"}>
+                        <span className="font-semibold text-ink">Previous hash:</span>{" "}
+                        <span className="font-mono-tabular">
+                          {ev.previous_hash ? shortHash(ev.previous_hash) : "None (first step)"}
+                        </span>
                       </p>
                       <p title={ev.event_hash}>
-                        <span className="font-semibold text-ink">hash:</span>{" "}
+                        <span className="font-semibold text-ink">Event hash:</span>{" "}
                         <span className="font-mono-tabular">{shortHash(ev.event_hash)}</span>
                       </p>
                     </div>
 
-                    {ev.metadata && Object.keys(ev.metadata).length > 0 ? (
-                      <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-2.5 font-mono-tabular text-[11px] text-ink-muted ring-1 ring-inset ring-slate-200">
-                        {JSON.stringify(ev.metadata, null, 2)}
-                      </pre>
-                    ) : null}
+                    <DetailGrid data={ev.metadata} surface="white" className="mt-3" />
                   </div>
                 </motion.li>
               );

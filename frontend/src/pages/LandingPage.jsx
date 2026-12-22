@@ -4,7 +4,6 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
-  FlaskConical,
   LockKeyhole,
   ScrollText,
   ShieldCheck,
@@ -111,25 +110,18 @@ function HeroGuaranteesCard() {
           <li className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
             <span>
-              Changed payload on a reused key is rejected with{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">ERR_005</code>.
+              Changed details on a reused key are safely rejected before changing any record.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-            <span>
-              Exact <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">Decimal</code> /{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">NUMERIC(20,6)</code> money — never floating point.
-            </span>
+            <span>Exact decimal currency handling — never rounded floating-point totals.</span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
             <span>Tamper-evident hash chain verifiable on demand by Admins.</span>
           </li>
         </ul>
-        <p className="mt-5 border-t border-white/15 pt-4 text-xs text-slate-300">
-          Educational simulator only. Do not enter real bank, card, or UPI information.
-        </p>
       </div>
     </motion.div>
   );
@@ -137,16 +129,12 @@ function HeroGuaranteesCard() {
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen bg-transparent text-ink">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/95 shadow-[var(--shadow-topbar)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <BrandLogo size={34} />
-            <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 sm:inline-flex">
-              <FlaskConical className="h-3 w-3" aria-hidden="true" />
-              Simulation only. No real money
-            </span>
           </div>
           <nav className="flex items-center gap-2.5" aria-label="Authentication">
             <Link to="/login">
@@ -189,11 +177,7 @@ export function LandingPage() {
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="md:col-span-7"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/30 bg-teal-400/15 px-3 py-1 text-xs font-semibold text-teal-200">
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              Simulation only. No real money
-            </span>
-            <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
               Reliable College Fee Payments with State-Integrity Protection
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-200">
@@ -284,9 +268,7 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-ink-muted sm:flex-row sm:items-center sm:px-6">
           <BrandLogo size={26} />
           <p className="max-w-lg sm:text-right">
-            <strong className="text-ink">Simulation only. No real money.</strong> EduPay Ledger
-            is an educational transaction validation and state-integrity project. Never submit real
-            card numbers, bank accounts, or UPI credentials.
+            EduPay Ledger — College fee payment validation and state-integrity portal.
           </p>
         </div>
       </footer>

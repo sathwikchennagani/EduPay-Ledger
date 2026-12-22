@@ -5,7 +5,6 @@ import {
   Bell,
   CopyCheck,
   CreditCard,
-  FlaskConical,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -174,7 +173,7 @@ function SidebarContent({
 
       <div className="relative z-10 border-t border-white/10 p-3">
         {collapsed ? (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center">
             {onToggleCollapse ? (
               <button
                 type="button"
@@ -186,23 +185,11 @@ function SidebarContent({
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
             ) : null}
-            <span
-              title="Simulation only. No real money"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-400/10 text-amber-200"
-            >
-              <FlaskConical className="h-4 w-4" aria-hidden="true" />
-            </span>
           </div>
         ) : (
-          <div className="rounded-lg border border-amber-300/25 bg-amber-400/10 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-200">
-              <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Simulation only</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-              No real money, cards, UPI, or bank details.
-            </p>
-          </div>
+          <p className="px-2 text-[11px] font-medium text-slate-400">
+            EduPay Ledger Portal
+          </p>
         )}
       </div>
     </div>
@@ -222,11 +209,13 @@ export function Layout() {
   const initials = getDisplayInitials(user?.email);
 
   const pageTitle = useMemo(() => {
+    if (location.pathname.includes("/payments/")) return "Payment Details";
     const match = visibleItems.find((item) =>
-      item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
+      item.end
+        ? location.pathname === item.to
+        : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
     );
     if (match) return match.label;
-    if (location.pathname.includes("/payments/")) return "Payment Details";
     return isAdmin ? "Admin Console" : "Student Portal";
   }, [visibleItems, location.pathname, isAdmin]);
 
@@ -245,7 +234,7 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen bg-transparent text-ink">
       {/* Desktop animated collapsible sidebar */}
       <motion.aside
         initial={false}
@@ -325,10 +314,6 @@ export function Layout() {
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="truncate text-sm font-semibold text-ink sm:text-base">
                 {pageTitle}
-              </span>
-              <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 md:inline-flex">
-                <FlaskConical className="h-3 w-3" aria-hidden="true" />
-                Simulation only. No real money
               </span>
             </div>
           </div>

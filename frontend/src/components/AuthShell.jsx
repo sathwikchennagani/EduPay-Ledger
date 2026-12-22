@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShieldCheck, LockKeyhole, GitCommitHorizontal, FlaskConical } from "lucide-react";
+import { ShieldCheck, LockKeyhole, GitCommitHorizontal } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 
 const HIGHLIGHTS = [
@@ -52,10 +52,6 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
           <Link to="/" className="inline-flex rounded-lg focus-visible:outline-teal-400">
             <BrandLogo size={38} inverted subtitle="Fee Payment Portal" />
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">
-            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-            Simulation only
-          </span>
         </div>
 
         <motion.div
@@ -69,7 +65,7 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
               Reliable college fee payments with built-in integrity checks.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Educational simulator demonstrating database-guaranteed idempotency, state transitions, and append-only audit trails. No real money or card data is ever handled.
+              College fee payment portal with database-guaranteed idempotency, clear state transitions, and append-only audit trails.
             </p>
           </div>
 
@@ -90,7 +86,7 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
 
         <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-xs text-slate-400">
           <span>EduPay Ledger</span>
-          <span>Simulation only. No real money</span>
+          <span>Fee Payment Portal</span>
         </div>
       </aside>
 
@@ -107,16 +103,12 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
             <Link to="/">
               <BrandLogo size={34} />
             </Link>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
-              Simulation only
-            </span>
           </div>
 
           <div className="rounded-[var(--radius-card)] border border-border-subtle bg-surface p-7 shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)] sm:p-8">
             <div className="mb-6">
               {badgeText ? (
-                <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
-                  <FlaskConical className="h-3 w-3" aria-hidden="true" />
+                <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-teal-800 ring-1 ring-inset ring-teal-200">
                   {badgeText}
                 </span>
               ) : null}
@@ -132,10 +124,6 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
               </div>
             ) : null}
           </div>
-
-          <p className="mt-5 text-center text-xs text-ink-subtle lg:hidden">
-            Simulation only. No real money, cards, or bank details.
-          </p>
         </motion.div>
       </main>
     </div>

@@ -270,8 +270,7 @@ export function SubmitTransactionPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Pay Fee</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Educational simulation only, no real money. Select your fee type and semester, review
-          your payment details, and confirm.
+          Select your fee type and semester, review your payment details, and confirm.
         </p>
       </div>
 
@@ -438,7 +437,7 @@ export function SubmitTransactionPage() {
             <div>
               <CardTitle>Review Fee Payment</CardTitle>
               <CardDescription>
-                Confirm the details below before submitting. Simulation only — no real money will be charged.
+                Confirm the details below before submitting your fee payment.
               </CardDescription>
             </div>
           </CardHeader>
@@ -597,10 +596,8 @@ export function SubmitTransactionPage() {
         </summary>
         <div className="border-t border-slate-100 p-6">
           <p className="text-xs text-ink-muted">
-            Simulation only: test how EduPay Ledger handles duplicate retries, changed payloads (
-            <span className="font-mono-tabular font-semibold">ERR_005</span>), reused payment
-            references (<span className="font-mono-tabular font-semibold">ERR_006</span>), and 10
-            simultaneous requests.
+            Test how EduPay Ledger handles duplicate retries, changed payment details,
+            reused payment references, and 10 simultaneous requests.
           </p>
           <p className="mt-2 break-all rounded-lg bg-surface-muted px-3 py-2 font-mono-tabular text-[11px] text-ink-subtle">
             Active Idempotency-Key: {idempotencyKey}

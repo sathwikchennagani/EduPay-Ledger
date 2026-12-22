@@ -3,10 +3,25 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ShieldAlert } from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { DetailGrid } from "../components/DetailGrid";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
 import { Button, Card, Select } from "../components/ui";
 import { formatTimestamp } from "../utils/format";
+
+const RULE_LABELS = {
+  DUPLICATE_BURST: "Duplicate Burst",
+  EXCESSIVE_FAILURES: "Excessive Failures",
+  LARGE_AMOUNT: "Large Amount",
+  HIGH_FREQUENCY: "High Frequency",
+};
+
+const RULE_DESCRIPTIONS = {
+  DUPLICATE_BURST: "Multiple repeated attempts were detected using the same payment key within a short window.",
+  EXCESSIVE_FAILURES: "Several rejected fee payments occurred for this account within a short period.",
+  LARGE_AMOUNT: "This fee payment is at or above 80% of the configured currency limit.",
+  HIGH_FREQUENCY: "An unusually high number of payment requests were submitted within one minute.",
+};
 
 function AnomaliesSkeleton() {
   return (
@@ -76,7 +91,7 @@ export function AnomaliesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Anomaly Alerts</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Post-commit rule alerts (DUPLICATE_BURST, EXCESSIVE_FAILURES, LARGE_AMOUNT, HIGH_FREQUENCY) ({total} total).
+          Automated activity alerts across Duplicate Burst, Excessive Failures, Large Amount, and High Frequency rules ({total} total).
         </p>
       </div>
 
@@ -135,8 +150,8 @@ export function AnomaliesPage() {
             <Card key={alert.id} padded interactive>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-tabular text-sm font-bold text-ink">
-                    {alert.rule_code}
+                  <span className="text-sm font-bold text-ink">
+                    {RULE_LABELS[alert.rule_code] || alert.rule_code}
                   </span>
                   <StatusBadge value={alert.severity} dot />
                   <StatusBadge value={alert.status} dot />
@@ -145,6 +160,12 @@ export function AnomaliesPage() {
                   Window: {formatTimestamp(alert.window_start)}
                 </span>
               </div>
+
+              {RULE_DESCRIPTIONS[alert.rule_code] ? (
+                <p className="mt-2 text-xs text-ink-muted">
+                  {RULE_DESCRIPTIONS[alert.rule_code]}
+                </p>
+              ) : null}
 
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
                 {alert.transaction_id ? (
@@ -158,9 +179,7 @@ export function AnomaliesPage() {
                 <span>Created: {formatTimestamp(alert.created_at)}</span>
               </div>
 
-              <pre className="mt-3 overflow-x-auto rounded-lg bg-surface-muted p-3 font-mono-tabular text-[11px] text-ink-muted ring-1 ring-inset ring-slate-200">
-                {JSON.stringify(alert.details, null, 2)}
-              </pre>
+              <DetailGrid data={alert.details} className="mt-3" />
 
               {user?.role === "ADMIN" ? (
                 <div className="mt-4 flex flex-wrap gap-2">

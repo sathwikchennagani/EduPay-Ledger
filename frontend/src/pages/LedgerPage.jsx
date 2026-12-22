@@ -8,6 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
+import { DetailGrid } from "../components/DetailGrid";
 import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
 import {
@@ -140,9 +141,7 @@ export function LedgerPage() {
               {verifyReport.events_checked} ledger events. {verifyReport.tamper_model}
             </p>
             {verifyReport.first_broken_event ? (
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-2.5 font-mono-tabular text-[11px] text-rose-800 ring-1 ring-inset ring-rose-200">
-                {JSON.stringify(verifyReport.first_broken_event, null, 2)}
-              </pre>
+              <DetailGrid data={verifyReport.first_broken_event} surface="white" className="mt-3" />
             ) : null}
           </div>
         </div>

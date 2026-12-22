@@ -34,7 +34,6 @@ export function LoginPage() {
     <AuthShell
       heading="Sign in to your portal"
       subheading="Access your Student fee portal or Administrator ledger console."
-      badgeText="Simulation only. No real money"
       footer={
         <>
           New student?{" "}

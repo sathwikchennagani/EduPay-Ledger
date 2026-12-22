@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { CursorBackground } from "./components/CursorBackground";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute, roleHomePath } from "./components/ProtectedRoute";
 import { ToastProvider } from "./components/ToastContext";
@@ -30,7 +31,9 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <Routes>
+          <CursorBackground />
+          <div className="relative z-10">
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
@@ -69,8 +72,9 @@ export function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<HomeRoute />} />
-          </Routes>
+              <Route path="*" element={<HomeRoute />} />
+            </Routes>
+          </div>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

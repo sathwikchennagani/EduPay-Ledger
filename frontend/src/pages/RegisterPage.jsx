@@ -55,7 +55,6 @@ export function RegisterPage() {
     <AuthShell
       heading="Create Student Account"
       subheading="Public registration always creates a Student account."
-      badgeText="Simulation only. No real money"
       footer={
         <>
           Already registered?{" "}

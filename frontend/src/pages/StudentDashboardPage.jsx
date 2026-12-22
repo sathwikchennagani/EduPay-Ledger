@@ -102,7 +102,7 @@ export function StudentDashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Student Dashboard</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Track your college fee payments, receipts, and status updates. Simulation only, no real money.
+            Track your college fee payments, receipts, and status updates.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
