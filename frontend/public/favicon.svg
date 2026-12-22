@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="10" fill="#0F294A" />
-  <path d="M20 7L10 11.2V19.6C10 26.1 14.3 31.8 20 33.6C25.7 31.8 30 26.1 30 19.6V11.2L20 7Z" stroke="#5EEAD4" stroke-width="2" stroke-linejoin="round" />
-  <path d="M15 16.5H25M15 21H20" stroke="#E2E8F0" stroke-width="1.8" stroke-linecap="round" />
-  <path d="M15.5 25.5L18.5 28.5L25 21.5" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="edupay-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F294A" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+    <linearGradient id="edupay-accent" x1="12" y1="10" x2="29" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#edupay-bg)" />
+  <path d="M20 7.5L10.5 11.6V19.6C10.5 25.8 14.5 31.2 20 33C25.5 31.2 29.5 25.8 29.5 19.6V11.6L20 7.5Z" stroke="url(#edupay-accent)" stroke-width="2" stroke-linejoin="round" />
+  <rect x="14.5" y="14.7" width="11" height="2" rx="1" fill="#E2E8F0" fill-opacity="0.95" />
+  <rect x="14.5" y="18.9" width="7" height="2" rx="1" fill="#CBD5E1" fill-opacity="0.85" />
+  <path d="M15.2 24.4L18.4 27.6L25 20.8" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
