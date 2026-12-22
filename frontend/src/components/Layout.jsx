@@ -56,12 +56,7 @@ function SidebarContent({
   onToggleCollapse = null,
 }) {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-navy-950 text-slate-200">
-      {/* Subtle ambient glow orb inside sidebar */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-16 bottom-12 h-48 w-48 rounded-full bg-teal-500/10 blur-3xl"
-      />
+    <div className="flex h-full flex-col overflow-hidden border-r border-white/10 bg-navy-950 text-slate-200 dark:border-border-subtle dark:bg-[#050505]">
 
       <div
         className={`relative z-10 flex h-16 shrink-0 items-center border-b border-white/10 ${
@@ -142,7 +137,7 @@ function SidebarContent({
                     {isActive ? (
                       <span
                         aria-hidden="true"
-                        className="glow-pulse-teal absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-teal-400"
+                        className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-teal-400"
                       />
                     ) : null}
                     <Icon
@@ -235,7 +230,7 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Desktop animated collapsible sidebar */}
       <motion.aside
         initial={false}
@@ -266,7 +261,7 @@ export function Layout() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 bg-navy-950/60 backdrop-blur-[3px]"
+              className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
             />
             <motion.aside
               initial={{ x: "-100%", rotateY: -12, opacity: 0.9 }}

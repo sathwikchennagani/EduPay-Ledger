@@ -40,6 +40,13 @@ export function StatCard({
   const displayValue = exactValue !== null ? exactValue : animated;
   const cardRef = useRef(null);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, active: false });
+  const [canTilt] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return (
+      !window.matchMedia("(pointer: coarse)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  });
 
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -49,6 +56,7 @@ export function StatCard({
   const rotateY = useTransform(sx, [-0.5, 0.5], [-6, 6]);
 
   const handleMouseMove = (e) => {
+    if (!canTilt) return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -129,11 +137,15 @@ export function StatCard({
         delay: Math.min(index * 0.045, 0.24),
         ease: [0.22, 1, 0.36, 1],
       }}
-      style={{
-        rotateX,
-        rotateY,
-        transformPerspective: 900,
-      }}
+      style={
+        canTilt
+          ? {
+              rotateX,
+              rotateY,
+              transformPerspective: 900,
+            }
+          : undefined
+      }
       className="h-full will-change-transform"
     >
       {to ? (

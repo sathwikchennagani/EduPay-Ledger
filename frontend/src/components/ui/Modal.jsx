@@ -49,7 +49,7 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-navy-950/55 backdrop-blur-[3px]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.9, rotateX: 10, y: 18 }}

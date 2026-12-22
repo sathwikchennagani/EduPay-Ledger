@@ -96,7 +96,7 @@ export function ToastProvider({ children }) {
                 exit={{ opacity: 0, x: 48, scale: 0.9, rotateY: 10 }}
                 transition={{ type: "spring", stiffness: 380, damping: 28 }}
                 role={toast.variant === "error" ? "alert" : "status"}
-                className={`pointer-events-auto relative overflow-hidden rounded-[var(--radius-card)] border border-l-4 bg-surface/98 p-4 backdrop-blur ${meta.border} ${meta.glow}`}
+                className={`pointer-events-auto relative overflow-hidden rounded-[var(--radius-card)] border border-l-4 bg-surface p-4 shadow-lg dark:shadow-none ${meta.border} ${meta.glow}`}
               >
                 <div className="flex items-start gap-3">
                   <motion.span

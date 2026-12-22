@@ -28,26 +28,8 @@ const HIGHLIGHTS = [
 export function AuthShell({ heading, subheading, badgeText = null, children, footer }) {
   return (
     <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
-      {/* Left brand panel */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-10 text-white lg:flex xl:p-14">
-        {/* Floating ambient glowing orbs */}
-        <div
-          aria-hidden="true"
-          className="orb-float pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="orb-float-slow pointer-events-none absolute -bottom-28 -left-20 h-96 w-96 rounded-full bg-navy-700/45 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
-            backgroundSize: "24px 24px",
-          }}
-        />
+      {/* Left brand panel — solid background */}
+      <aside className="hidden flex-col justify-between border-r border-white/10 bg-navy-950 p-10 text-white dark:border-border-subtle dark:bg-[#050505] lg:flex xl:p-14">
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex rounded-lg focus-visible:outline-teal-400">
@@ -92,7 +74,7 @@ export function AuthShell({ heading, subheading, badgeText = null, children, foo
       </aside>
 
       {/* Right form panel */}
-      <main className="relative flex flex-col justify-center px-5 py-10 sm:px-8 lg:px-14">
+      <main className="relative flex flex-col justify-center bg-canvas px-5 py-10 sm:px-8 lg:px-14">
         <div className="absolute right-5 top-5">
           <ThemeToggle />
         </div>

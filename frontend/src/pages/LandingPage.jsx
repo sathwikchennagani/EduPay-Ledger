@@ -56,6 +56,13 @@ const STEPS = [
 function HeroGuaranteesCard() {
   const ref = useRef(null);
   const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+  const [canTilt] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return (
+      !window.matchMedia("(pointer: coarse)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  });
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 220, damping: 24 });
@@ -64,6 +71,7 @@ function HeroGuaranteesCard() {
   const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
 
   const onMove = (e) => {
+    if (!canTilt) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -88,8 +96,8 @@ function HeroGuaranteesCard() {
       initial={{ opacity: 0, y: 18, scale: 0.94, rotateX: 8 }}
       animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
       transition={{ duration: 0.38, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-      style={{ rotateX, rotateY, transformPerspective: 1000 }}
-      className="relative overflow-hidden rounded-2xl border border-teal-300/25 bg-white/10 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45),0_0_32px_rgba(45,212,191,0.14)] backdrop-blur will-change-transform"
+      style={canTilt ? { rotateX, rotateY, transformPerspective: 1000 } : undefined}
+      className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/6 p-6 dark:border-border-subtle dark:bg-[#0a0a0a] will-change-transform"
     >
       <div
         aria-hidden="true"
@@ -130,7 +138,7 @@ function HeroGuaranteesCard() {
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-transparent text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/95 shadow-[var(--shadow-topbar)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -153,26 +161,9 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-navy-800 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
-        <div
-          aria-hidden="true"
-          className="orb-float pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="orb-float-slow pointer-events-none absolute -bottom-24 left-12 h-80 w-80 rounded-full bg-navy-700/40 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage: "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-center md:py-24">
+      {/* Hero Section — plain solid surface */}
+      <section className="border-b border-navy-800 bg-navy-950 text-white dark:border-border-subtle dark:bg-[#050505]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-center md:py-24">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -248,7 +239,7 @@ export function LandingPage() {
       </section>
 
       {/* How It Works */}
-      <section className="border-t border-border-subtle bg-surface/65 backdrop-blur-[1px]">
+      <section className="border-t border-border-subtle bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight text-ink">How It Works</h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
