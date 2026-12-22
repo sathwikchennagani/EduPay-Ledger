@@ -80,27 +80,35 @@ const PANEL_TONE = {
 
 function AnimatedSuccessCheck() {
   return (
-    <motion.svg
-      className="h-12 w-12 shrink-0 text-emerald-600"
-      viewBox="0 0 40 40"
-      fill="none"
+    <motion.div
+      className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-50 dark:text-emerald-400"
+      initial={{ scale: 0.65, rotateY: -65, opacity: 0 }}
+      animate={{ scale: 1, rotateY: 0, opacity: 1 }}
+      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+      style={{ transformPerspective: 600 }}
       aria-hidden="true"
-      initial={{ scale: 0.85, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
-      <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="2.5" opacity="0.25" />
-      <motion.path
-        d="M12.5 20.5l5 5L27.5 15"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.32, ease: "easeOut" }}
-      />
-    </motion.svg>
+      <motion.svg
+        className="h-9 w-9"
+        viewBox="0 0 36 36"
+        fill="none"
+        initial={{ scale: 0.9 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 0.25, delay: 0.12 }}
+      >
+        <circle cx="18" cy="18" r="15" stroke="currentColor" strokeWidth="2" opacity="0.22" />
+        <motion.path
+          d="M11 18.5l4.8 4.8L25 13"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.38, delay: 0.12, ease: "easeOut" }}
+        />
+      </motion.svg>
+    </motion.div>
   );
 }
 

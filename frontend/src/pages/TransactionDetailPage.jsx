@@ -231,14 +231,14 @@ export function TransactionDetailPage() {
               return (
                 <motion.li
                   key={ev.event_id}
-                  initial={{ opacity: 0, x: -6 }}
-                  animate={{ opacity: 1, x: 0 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{
-                    duration: 0.22,
-                    delay: Math.min(idx * 0.05, 0.25),
+                    duration: 0.3,
+                    delay: Math.min(idx * 0.08, 0.4),
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="relative pb-6 last:pb-0"
+                  className="relative pb-6 last:pb-0 will-change-transform"
                 >
                   {/* Timeline node */}
                   <span
