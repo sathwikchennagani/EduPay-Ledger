@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { Line, LineChart, ResponsiveContainer } from "recharts";
 import { ArrowUpRight } from "lucide-react";
 import { useCountUp } from "../hooks/useCountUp";
 
@@ -13,31 +14,43 @@ const ICON_TONES = {
   indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
 };
 
+const SPARK_COLORS = {
+  navy: "#3b82f6",
+  teal: "#14b8a6",
+  success: "#10b981",
+  danger: "#f43f5e",
+  warning: "#f59e0b",
+  indigo: "#818cf8",
+};
+
 const GLOW_COLORS = {
-  navy: "rgba(30, 58, 138, 0.14)",
-  teal: "rgba(13, 148, 136, 0.18)",
-  success: "rgba(16, 185, 129, 0.18)",
-  danger: "rgba(225, 29, 72, 0.16)",
-  warning: "rgba(217, 119, 6, 0.18)",
-  indigo: "rgba(79, 70, 229, 0.16)",
+  navy: "rgba(59, 130, 246, 0.14)",
+  teal: "rgba(20, 184, 166, 0.16)",
+  success: "rgba(16, 185, 129, 0.16)",
+  danger: "rgba(244, 63, 94, 0.16)",
+  warning: "rgba(245, 158, 11, 0.16)",
+  indigo: "rgba(129, 140, 248, 0.16)",
 };
 
 /**
- * 3D interactive tilt KPI stat card with soft radial glow spotlight and count-up integers.
- * Pass `exactValue` for decimal money strings so money is never cast to float.
+ * 3D interactive tilt KPI stat card with soft radial highlight, count-up integers,
+ * and optional real-data sparkline trend line.
+ * Tilt is automatically disabled on touch devices and when prefers-reduced-motion is set.
  */
 export function StatCard({
   label,
   value = 0,
   exactValue = null,
+  suffix = "",
   subtitle = null,
   icon: Icon = null,
   tone = "navy",
+  sparkline = null,
   to = null,
   index = 0,
 }) {
-  const animated = useCountUp(exactValue === null ? value : 0, 360);
-  const displayValue = exactValue !== null ? exactValue : animated;
+  const animated = useCountUp(exactValue === null ? value : 0, 420);
+  const displayValue = exactValue !== null ? exactValue : `${animated}${suffix}`;
   const cardRef = useRef(null);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, active: false });
   const [canTilt] = useState(() => {
@@ -74,28 +87,31 @@ export function StatCard({
   };
 
   const glowColor = GLOW_COLORS[tone] || GLOW_COLORS.teal;
+  const sparkColor = SPARK_COLORS[tone] || SPARK_COLORS.teal;
+  const hasSpark = Array.isArray(sparkline) && sparkline.length > 1;
 
   const content = (
     <>
-      {/* Subtle mouse-following glow spotlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] transition-opacity duration-300"
-        style={{
-          opacity: spotlight.active ? 1 : 0,
-          background: `radial-gradient(240px circle at ${spotlight.x}% ${spotlight.y}%, ${glowColor}, transparent 70%)`,
-        }}
-      />
+      {canTilt ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] transition-opacity duration-300"
+          style={{
+            opacity: spotlight.active ? 1 : 0,
+            background: `radial-gradient(220px circle at ${spotlight.x}% ${spotlight.y}%, ${glowColor}, transparent 72%)`,
+          }}
+        />
+      ) : null}
 
-      <div className="relative z-10 flex h-full flex-col justify-between gap-4">
+      <div className="relative z-10 flex h-full flex-col justify-between gap-3">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
             {label}
           </p>
           {Icon ? (
             <span
               aria-hidden="true"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-110 ${
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-105 ${
                 ICON_TONES[tone] || ICON_TONES.navy
               }`}
             >
@@ -104,16 +120,33 @@ export function StatCard({
           ) : null}
         </div>
 
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <p className="font-mono-tabular text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-mono-tabular text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
               {displayValue}
             </p>
-            {subtitle ? <p className="mt-1 text-xs text-ink-subtle">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-[11px] text-ink-subtle">{subtitle}</p> : null}
           </div>
-          {to ? (
+
+          {hasSpark ? (
+            <div className="h-10 w-20 shrink-0" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={sparkline}>
+                  <Line
+                    type="monotone"
+                    dataKey="v"
+                    stroke={sparkColor}
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={canTilt}
+                    animationDuration={500}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : to ? (
             <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-slate-300 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-teal-600"
+              className="h-4 w-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-teal-500"
               aria-hidden="true"
             />
           ) : null}
@@ -123,18 +156,18 @@ export function StatCard({
   );
 
   const wrapperClass =
-    "group relative block h-full overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-surface p-5 shadow-[var(--shadow-card)] transition-[box-shadow,border-color] duration-250 hover:border-teal-300/80 hover:shadow-[var(--shadow-card-hover)]";
+    "group relative block h-full overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-surface p-5 shadow-[var(--shadow-card)] transition-[box-shadow,border-color,transform] duration-200 hover:border-teal-400/70 hover:shadow-[var(--shadow-card-hover)]";
 
   return (
     <motion.div
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      initial={{ opacity: 0, y: 12, scale: 0.95, rotateX: 8 }}
-      animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+      initial={{ opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{
-        duration: 0.3,
-        delay: Math.min(index * 0.045, 0.24),
+        duration: 0.28,
+        delay: Math.min(index * 0.04, 0.24),
         ease: [0.22, 1, 0.36, 1],
       }}
       style={
