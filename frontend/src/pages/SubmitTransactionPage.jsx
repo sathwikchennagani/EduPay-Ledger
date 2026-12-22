@@ -1,9 +1,43 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock,
+  FlaskConical,
+  Info,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { apiClient, normalizeApiError, normalizeApiResult } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../components/ToastContext";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "../components/ui";
 import { generateClientTxnId, generateIdempotencyKey } from "../utils/format";
 import { describePaymentOutcome } from "../utils/outcomeMessages";
 
@@ -44,6 +78,62 @@ const PANEL_TONE = {
   error: "border-rose-200 bg-rose-50 text-rose-950",
 };
 
+function AnimatedSuccessCheck() {
+  return (
+    <motion.svg
+      className="h-12 w-12 shrink-0 text-emerald-600"
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      initial={{ scale: 0.85, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="2.5" opacity="0.25" />
+      <motion.path
+        d="M12.5 20.5l5 5L27.5 15"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.32, ease: "easeOut" }}
+      />
+    </motion.svg>
+  );
+}
+
+function OutcomeIcon({ outcome }) {
+  if (outcome.isSuccess && !outcome.isReplay) return <AnimatedSuccessCheck />;
+  if (outcome.isReplay) {
+    return (
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-700">
+        <Info className="h-5 w-5" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (outcome.variant === "warning") {
+    return (
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+        <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (outcome.variant === "pending") {
+    return (
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+        <Clock className="h-5 w-5" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+      <AlertCircle className="h-5 w-5" aria-hidden="true" />
+    </span>
+  );
+}
+
 export function SubmitTransactionPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -61,6 +151,7 @@ export function SubmitTransactionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [lastResult, setLastResult] = useState(null);
   const [lastOutcome, setLastOutcome] = useState(null);
+  const [resultTick, setResultTick] = useState(0);
   const [simLogs, setSimLogs] = useState([]);
   const [simLabel, setSimLabel] = useState("");
 
@@ -106,6 +197,7 @@ export function SubmitTransactionPage() {
     const outcome = describePaymentOutcome(result);
     setLastResult(result);
     setLastOutcome(outcome);
+    setResultTick((n) => n + 1);
     setStep("result");
     showToast({
       variant: outcome.variant,
@@ -170,19 +262,21 @@ export function SubmitTransactionPage() {
   };
 
   const txFromResult = lastOutcome?.transaction || null;
+  const shouldShake =
+    lastOutcome && (lastOutcome.variant === "error" || lastOutcome.variant === "warning");
 
   return (
     <div className="page-fade space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Pay Fee</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Pay Fee</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Educational simulation only, no real money. Select your fee type and semester, review
           your payment details, and confirm.
         </p>
       </div>
 
       {/* Stepper */}
-      <ol className="flex items-center gap-3 text-xs font-semibold">
+      <ol className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
         {[
           { key: "form", label: "1. Fee Details" },
           { key: "review", label: "2. Review" },
@@ -194,14 +288,15 @@ export function SubmitTransactionPage() {
           return (
             <li
               key={item.key}
-              className={`rounded-full px-3 py-1.5 ring-1 ring-inset ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 ring-1 ring-inset transition-colors ${
                 active
-                  ? "bg-blue-900 text-white ring-blue-900"
+                  ? "bg-navy-900 text-white ring-navy-900"
                   : done
                     ? "bg-teal-50 text-teal-800 ring-teal-200"
-                    : "bg-white text-slate-500 ring-slate-200"
+                    : "bg-surface text-ink-subtle ring-slate-200"
               }`}
             >
+              {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
               {item.label}
             </li>
           );
@@ -210,233 +305,227 @@ export function SubmitTransactionPage() {
 
       {/* Step 1: Form */}
       {step === "form" ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setStep("review");
-          }}
-          className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
             <div>
-              <label htmlFor="fee-type" className="block text-sm font-medium text-slate-700">
-                Fee Type
-              </label>
-              <select
-                id="fee-type"
-                value={feeType}
-                onChange={updateIntent(setFeeType)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              >
-                {FEE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              <CardTitle>Fee Payment Details</CardTitle>
+              <CardDescription>
+                Choose your fee category, semester, and amount to continue
+              </CardDescription>
             </div>
-
-            <div>
-              <label htmlFor="fee-sem" className="block text-sm font-medium text-slate-700">
-                Semester
-              </label>
-              <select
-                id="fee-sem"
-                value={semester}
-                onChange={updateIntent(setSemester)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              >
-                {SEMESTERS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-            Stored payment description:{" "}
-            <span className="font-semibold text-slate-900">{description}</span>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="fee-amount" className="block text-sm font-medium text-slate-700">
-                Amount
-              </label>
-              <input
-                id="fee-amount"
-                type="text"
-                required
-                inputMode="decimal"
-                value={amount}
-                onChange={updateIntent(setAmount)}
-                placeholder="15000.00"
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono-tabular text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="fee-currency" className="block text-sm font-medium text-slate-700">
-                Currency (defaults to INR)
-              </label>
-              <select
-                id="fee-currency"
-                value={currency}
-                onChange={updateIntent(setCurrency)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              >
-                <option value="INR">INR (Indian Rupee)</option>
-                <option value="USD">USD (US Dollar)</option>
-                <option value="EUR">EUR (Euro)</option>
-                <option value="GBP">GBP (British Pound)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="fee-ref" className="block text-sm font-medium text-slate-700">
-                Payment Reference
-              </label>
-              <input
-                id="fee-ref"
-                type="text"
-                required
-                value={clientTxnId}
-                onChange={updateIntent(setClientTxnId)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono-tabular text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="fee-mode" className="block text-sm font-medium text-slate-700">
-                Simulation Mode
-              </label>
-              <select
-                id="fee-mode"
-                value={simulationMode}
-                onChange={updateIntent(setSimulationMode)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              >
-                <option value="SUCCESS">Normal payment (SUCCESS)</option>
-                <option value="HOLD">Pending review (HOLD)</option>
-                <option value="PROCESSING_FAILURE">Simulated failure (ERR_011)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-1">
-            <button
-              type="submit"
-              className="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setStep("review");
+              }}
+              className="space-y-5"
             >
-              Review Payment →
-            </button>
-            <button
-              type="button"
-              onClick={startNewPayment}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Reset Form
-            </button>
-          </div>
-        </form>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Select
+                  id="fee-type"
+                  label="Fee Type"
+                  value={feeType}
+                  onChange={updateIntent(setFeeType)}
+                >
+                  {FEE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  id="fee-sem"
+                  label="Semester"
+                  value={semester}
+                  onChange={updateIntent(setSemester)}
+                >
+                  {SEMESTERS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-teal-600" aria-hidden="true" />
+                <span>
+                  Stored payment description:{" "}
+                  <strong className="text-ink">{description}</strong>
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  id="fee-amount"
+                  label="Amount"
+                  type="text"
+                  required
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={updateIntent(setAmount)}
+                  placeholder="15000.00"
+                  className="font-mono-tabular"
+                />
+
+                <Select
+                  id="fee-currency"
+                  label="Currency (defaults to INR)"
+                  value={currency}
+                  onChange={updateIntent(setCurrency)}
+                >
+                  <option value="INR">INR (Indian Rupee)</option>
+                  <option value="USD">USD (US Dollar)</option>
+                  <option value="EUR">EUR (Euro)</option>
+                  <option value="GBP">GBP (British Pound)</option>
+                </Select>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  id="fee-ref"
+                  label="Payment Reference"
+                  type="text"
+                  required
+                  value={clientTxnId}
+                  onChange={updateIntent(setClientTxnId)}
+                  className="font-mono-tabular"
+                />
+
+                <Select
+                  id="fee-mode"
+                  label="Simulation Mode"
+                  value={simulationMode}
+                  onChange={updateIntent(setSimulationMode)}
+                >
+                  <option value="SUCCESS">Normal payment (SUCCESS)</option>
+                  <option value="HOLD">Pending review (HOLD)</option>
+                  <option value="PROCESSING_FAILURE">Simulated failure (ERR_011)</option>
+                </Select>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Button
+                  type="submit"
+                  variant="accent"
+                  size="lg"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  Review Payment
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  leftIcon={<RotateCcw className="h-4 w-4" />}
+                  onClick={startNewPayment}
+                >
+                  Reset Form
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       ) : null}
 
       {/* Step 2: Review */}
       {step === "review" ? (
-        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Review Fee Payment</h2>
-          <p className="text-xs text-slate-500">
-            Confirm the details below before submitting. Simulation only — no real money will be charged.
-          </p>
-          <dl className="grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+        <Card>
+          <CardHeader>
             <div>
-              <dt className="text-xs font-semibold uppercase text-slate-500">Fee Details</dt>
-              <dd className="mt-0.5 font-semibold text-slate-900">{description}</dd>
+              <CardTitle>Review Fee Payment</CardTitle>
+              <CardDescription>
+                Confirm the details below before submitting. Simulation only — no real money will be charged.
+              </CardDescription>
             </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase text-slate-500">Amount</dt>
-              <dd className="mt-0.5 font-mono-tabular text-lg font-bold text-slate-900">
-                {amount} {currency}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase text-slate-500">Payment Reference</dt>
-              <dd className="mt-0.5 font-mono-tabular text-slate-800">{clientTxnId}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase text-slate-500">Simulation Mode</dt>
-              <dd className="mt-0.5 text-slate-800">{simulationMode}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-semibold uppercase text-slate-500">
-                Idempotency Key (reused safely on retries)
-              </dt>
-              <dd className="mt-0.5 break-all font-mono-tabular text-xs text-slate-700">
-                {idempotencyKey}
-              </dd>
-            </div>
-          </dl>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <dl className="grid gap-4 rounded-xl border border-border-subtle bg-surface-muted p-5 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Fee Details
+                </dt>
+                <dd className="mt-1 font-semibold text-ink">{description}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Amount
+                </dt>
+                <dd className="mt-1 font-mono-tabular text-xl font-bold text-ink">
+                  {amount} <span className="text-sm font-semibold text-ink-subtle">{currency}</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Payment Reference
+                </dt>
+                <dd className="mt-1 font-mono-tabular text-ink-muted">{clientTxnId}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Simulation Mode
+                </dt>
+                <dd className="mt-1 text-ink-muted">{simulationMode}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Idempotency Key (reused safely on retries)
+                </dt>
+                <dd className="mt-1 break-all font-mono-tabular text-xs text-ink-muted">
+                  {idempotencyKey}
+                </dd>
+              </div>
+            </dl>
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleConfirmPayment}
-              className="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
-            >
-              {submitting ? "Processing…" : "Confirm & Pay Fee"}
-            </button>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => setStep("form")}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              ← Edit Details
-            </button>
-          </div>
-        </section>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="accent"
+                size="lg"
+                loading={submitting}
+                leftIcon={<ShieldCheck className="h-4 w-4" />}
+                onClick={handleConfirmPayment}
+              >
+                {submitting ? "Processing…" : "Confirm & Pay Fee"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={submitting}
+                leftIcon={<ArrowLeft className="h-4 w-4" />}
+                onClick={() => setStep("form")}
+              >
+                Edit Details
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {/* Step 3: Result */}
       {step === "result" && lastOutcome ? (
         <section
-          className={`page-fade rounded-xl border p-6 shadow-sm ${
-            PANEL_TONE[lastOutcome.variant] || PANEL_TONE.info
-          }`}
+          key={resultTick}
+          className={`rounded-[var(--radius-card)] border p-6 shadow-[var(--shadow-card)] ${
+            shouldShake ? "shake-error" : "page-fade"
+          } ${PANEL_TONE[lastOutcome.variant] || PANEL_TONE.info}`}
         >
           <div className="flex flex-wrap items-start gap-4">
-            {lastOutcome.isSuccess && !lastOutcome.isReplay ? (
-              <svg
-                className="check-draw h-10 w-10 shrink-0 text-emerald-600"
-                viewBox="0 0 36 36"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle cx="18" cy="18" r="16" stroke="currentColor" strokeWidth="2.5" opacity="0.3" />
-                <path
-                  d="M11 18.5l4.5 4.5L25 13.5"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : null}
+            <OutcomeIcon outcome={lastOutcome} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold">{lastOutcome.title}</h2>
-                <span className="rounded-md bg-white/80 px-2 py-0.5 font-mono-tabular text-xs font-semibold ring-1 ring-inset ring-black/10">
+                <span className="rounded-md bg-white/85 px-2 py-0.5 font-mono-tabular text-xs font-semibold ring-1 ring-inset ring-black/10">
                   {lastResult?.httpStatus ? `HTTP ${lastResult.httpStatus}` : "NETWORK"}
                 </span>
                 {lastOutcome.isReplay ? (
-                  <span className="rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                  <Badge tone="teal" className="bg-teal-600 text-white ring-teal-600">
                     Idempotent-Replayed: true
-                  </span>
+                  </Badge>
                 ) : null}
               </div>
               <p className="mt-2 text-sm leading-relaxed">{lastOutcome.message}</p>
@@ -453,144 +542,157 @@ export function SubmitTransactionPage() {
 
           <div className="mt-5 flex flex-wrap gap-3">
             {lastOutcome.canRetrySameKey ? (
-              <button
-                type="button"
-                disabled={submitting}
+              <Button
+                variant="danger"
+                loading={submitting}
+                leftIcon={<RefreshCw className="h-4 w-4" />}
                 onClick={handleRetrySameKey}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800"
               >
                 Retry with the same idempotency key
-              </button>
+              </Button>
             ) : null}
             {txFromResult?.id ? (
-              <Link
-                to={`/payments/${txFromResult.id}`}
-                className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-950"
-              >
-                View Status Timeline →
+              <Link to={`/payments/${txFromResult.id}`}>
+                <Button variant="primary" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                  View Status Timeline
+                </Button>
               </Link>
             ) : null}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              leftIcon={<ArrowLeft className="h-4 w-4" />}
               onClick={() => setStep("form")}
-              className="rounded-lg border border-black/15 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
             >
               Back to Form
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={startNewPayment}
-              className="rounded-lg border border-black/15 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
             >
               New Payment
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
 
       {/* Collapsed Demo Tools Panel */}
-      <details className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <summary className="cursor-pointer select-none px-6 py-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-          Demo tools <span className="ml-2 text-xs font-normal text-slate-500">(collapsed by default — retry & duplicate simulation)</span>
+      <details className="group rounded-[var(--radius-card)] border border-border-subtle bg-surface shadow-[var(--shadow-card)]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
+          <span className="flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-teal-600" aria-hidden="true" />
+            Demo tools
+            <span className="text-xs font-normal text-ink-subtle">
+              (collapsed by default — retry & duplicate simulation)
+            </span>
+          </span>
+          <ChevronDown
+            className="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
-        <div className="border-t border-slate-200 p-6">
-          <p className="text-xs text-slate-600">
-            Simulation only: test how EduPay Ledger handles duplicate retries, changed payloads
-            (<span className="font-mono-tabular">ERR_005</span>), reused payment references
-            (<span className="font-mono-tabular">ERR_006</span>), and 10 simultaneous requests.
+        <div className="border-t border-slate-100 p-6">
+          <p className="text-xs text-ink-muted">
+            Simulation only: test how EduPay Ledger handles duplicate retries, changed payloads (
+            <span className="font-mono-tabular font-semibold">ERR_005</span>), reused payment
+            references (<span className="font-mono-tabular font-semibold">ERR_006</span>), and 10
+            simultaneous requests.
           </p>
-          <p className="mt-2 break-all font-mono-tabular text-[11px] text-slate-500">
+          <p className="mt-2 break-all rounded-lg bg-surface-muted px-3 py-2 font-mono-tabular text-[11px] text-ink-subtle">
             Active Idempotency-Key: {idempotencyKey}
           </p>
           <div className="mt-4 flex flex-wrap gap-2.5">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={submitting}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
               onClick={handleRetrySameKey}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
             >
               Retry same payment
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={submitting}
+              leftIcon={<AlertTriangle className="h-3.5 w-3.5 text-amber-600" />}
               onClick={handleConflictChangedAmount}
-              className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+              className="border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100"
             >
               Reuse key with changed amount (+1.00)
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="softDanger"
+              size="sm"
               disabled={submitting}
+              leftIcon={<AlertCircle className="h-3.5 w-3.5" />}
               onClick={handleReusedReference}
-              className="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
             >
               Reuse payment reference (ERR_006)
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
               disabled={submitting}
+              leftIcon={<Zap className="h-3.5 w-3.5" />}
               onClick={handleFireTenParallel}
-              className="rounded-lg bg-blue-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-950 disabled:opacity-60"
             >
               Fire 10 parallel copies
-            </button>
+            </Button>
           </div>
 
           {simLogs.length > 0 ? (
-            <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
-              <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700">
+            <div className="mt-5 overflow-hidden rounded-lg border border-border-subtle">
+              <div className="border-b border-slate-100 bg-surface-muted px-4 py-2 text-xs font-medium text-ink-muted">
                 {simLabel} — {simLogs.length} response{simLogs.length === 1 ? "" : "s"} (
                 {simLogs.filter((r) => r.replayed).length} replayed,{" "}
                 {simLogs.filter((r) => !r.replayed).length} fresh)
               </div>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-xs">
-                  <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-500">
+                <Table className="text-xs">
+                  <TableHead sticky={false}>
                     <tr>
-                      <th className="px-3 py-2">#</th>
-                      <th className="px-3 py-2">HTTP</th>
-                      <th className="px-3 py-2">Replayed?</th>
-                      <th className="px-3 py-2">Outcome</th>
-                      <th className="px-3 py-2">Request ID</th>
-                      <th className="px-3 py-2 text-right">Time</th>
+                      <TableHeaderCell>#</TableHeaderCell>
+                      <TableHeaderCell>HTTP</TableHeaderCell>
+                      <TableHeaderCell>Replayed?</TableHeaderCell>
+                      <TableHeaderCell>Outcome</TableHeaderCell>
+                      <TableHeaderCell>Request ID</TableHeaderCell>
+                      <TableHeaderCell align="right">Time</TableHeaderCell>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  </TableHead>
+                  <TableBody>
                     {simLogs.map((entry, idx) => (
-                      <tr key={`${entry.index}-${idx}`}>
-                        <td className="px-3 py-2 font-mono-tabular text-slate-500">{entry.index}</td>
-                        <td className="px-3 py-2 font-mono-tabular font-semibold text-slate-900">
+                      <TableRow key={`${entry.index}-${idx}`}>
+                        <TableCell className="font-mono-tabular text-ink-subtle">
+                          {entry.index}
+                        </TableCell>
+                        <TableCell className="font-mono-tabular font-semibold text-ink">
                           {entry.httpStatus || "ERR"}
-                        </td>
-                        <td className="px-3 py-2">
-                          {entry.replayed ? (
-                            <span className="rounded-full bg-teal-50 px-2 py-0.5 font-medium text-teal-800">
-                              replayed
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                              fresh
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">
+                        </TableCell>
+                        <TableCell>
+                          <Badge tone={entry.replayed ? "teal" : "success"}>
+                            {entry.replayed ? "replayed" : "fresh"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
                           {entry.error ? (
-                            <span className="font-mono-tabular text-rose-700">{entry.error.code}</span>
+                            <span className="font-mono-tabular font-semibold text-rose-700">
+                              {entry.error.code}
+                            </span>
                           ) : (
-                            <StatusBadge value={entry.data?.status} />
+                            <StatusBadge value={entry.data?.status} dot />
                           )}
-                        </td>
-                        <td className="px-3 py-2 font-mono-tabular text-slate-600">
+                        </TableCell>
+                        <TableCell className="font-mono-tabular text-ink-subtle">
                           {entry.requestId || "—"}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono-tabular text-slate-500">
+                        </TableCell>
+                        <TableCell align="right" className="font-mono-tabular text-ink-subtle">
                           {entry.latencyMs} ms
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           ) : null}
