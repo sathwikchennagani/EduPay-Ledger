@@ -1,25 +1,34 @@
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FlaskConical,
+  LockKeyhole,
+  ScrollText,
+  ShieldCheck,
+} from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
-import { CheckCircleIcon, LedgerIcon, LockIcon, ShieldIcon } from "../components/Icons";
+import { Button, Card } from "../components/ui";
 
 const FEATURES = [
   {
-    icon: ShieldIcon,
+    icon: ShieldCheck,
     title: "Duplicate-Safe Fee Payments",
     body: "Every payment intent carries a unique idempotency key enforced by PostgreSQL constraints. Double-clicks and network retries return the original result without creating a second payment.",
   },
   {
-    icon: LedgerIcon,
+    icon: ScrollText,
     title: "Tamper-Evident Ledger Chains",
     body: "Each fee payment builds a per-payment SHA-256 hash chain stored in an append-only ledger protected by database triggers and least-privilege roles.",
   },
   {
-    icon: CheckCircleIcon,
+    icon: CheckCircle2,
     title: "Clear Outcome Guidance",
     body: "Students see immediate plain-language confirmations, rejection codes with how to fix them, replay notices, and safe retry actions on interrupted requests.",
   },
   {
-    icon: LockIcon,
+    icon: LockKeyhole,
     title: "Separate Student & Admin Access",
     body: "Role checks are enforced directly in FastAPI. Students see only their own fee payments and notifications; ledger-wide views and anomaly alerts are Admin only.",
   },
@@ -45,39 +54,61 @@ const STEPS = [
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/95 shadow-[var(--shadow-topbar)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <BrandLogo size={34} />
-            <span className="hidden rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 sm:inline-flex">
-              Simulation only, no real money
+            <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 sm:inline-flex">
+              <FlaskConical className="h-3 w-3" aria-hidden="true" />
+              Simulation only. No real money
             </span>
           </div>
           <nav className="flex items-center gap-2.5" aria-label="Authentication">
-            <Link
-              to="/login"
-              className="rounded-lg px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              Sign In
+            <Link to="/login">
+              <Button variant="ghost" size="sm">
+                Sign In
+              </Button>
             </Link>
-            <Link
-              to="/register"
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-            >
-              Register
+            <Link to="/register">
+              <Button variant="accent" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                Register
+              </Button>
             </Link>
           </nav>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="page-fade border-b border-slate-200 bg-gradient-to-b from-[#0F294A] via-[#13345F] to-[#0F294A] text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-center md:py-24">
-          <div className="md:col-span-7">
-            <span className="inline-flex items-center rounded-full bg-teal-400/15 px-3 py-1 text-xs font-semibold text-teal-200 ring-1 ring-inset ring-teal-300/30">
-              Simulation only, no real money
+      <section className="relative overflow-hidden border-b border-navy-800 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-12 h-80 w-80 rounded-full bg-navy-700/35 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage: "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+
+        <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-center md:py-24">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="md:col-span-7"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/30 bg-teal-400/15 px-3 py-1 text-xs font-semibold text-teal-200">
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+              Simulation only. No real money
             </span>
             <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
               Reliable College Fee Payments with State-Integrity Protection
@@ -88,41 +119,58 @@ export function LandingPage() {
               role-isolated Student and Admin dashboards.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to="/register"
-                className="rounded-lg bg-teal-500 px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-400"
-              >
-                Create Student Account
+              <Link to="/register">
+                <Button
+                  variant="accent"
+                  size="lg"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  Create Student Account
+                </Button>
               </Link>
-              <Link
-                to="/login"
-                className="rounded-lg border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20"
-              >
-                Sign In to Portal
+              <Link to="/login">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:border-white/40"
+                >
+                  Sign In to Portal
+                </Button>
               </Link>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="md:col-span-5">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur">
-              <p className="text-xs font-semibold uppercase tracking-wide text-teal-200">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="md:col-span-5"
+          >
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-xl backdrop-blur">
+              <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
                 Built-In Guarantees
               </p>
               <ul className="mt-4 space-y-3 text-sm text-slate-100">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
                   <span>One payment per idempotency key, even across concurrent retries.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" />
-                  <span>Changed payload on a reused key is rejected with <code className="text-teal-200">ERR_005</code>.</span>
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+                  <span>
+                    Changed payload on a reused key is rejected with{" "}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">ERR_005</code>.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" />
-                  <span>Exact <code className="text-teal-200">Decimal</code> / <code className="text-teal-200">NUMERIC(20,6)</code> money — never floating point.</span>
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+                  <span>
+                    Exact <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">Decimal</code> /{" "}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-teal-200">NUMERIC(20,6)</code> money — never floating point.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
                   <span>Tamper-evident hash chain verifiable on demand by Admins.</span>
                 </li>
               </ul>
@@ -130,65 +178,66 @@ export function LandingPage() {
                 Educational simulator only. Do not enter real bank, card, or UPI information.
               </p>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h2 className="text-2xl font-bold tracking-tight text-ink">
             Designed for correctness before appearance
           </h2>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-ink-muted">
             Every guarantee is enforced in PostgreSQL constraints, row locks, triggers, and FastAPI
             role checks — never hidden behind UI button states alone.
           </p>
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <article
+          {FEATURES.map(({ icon: Icon, title, body }, idx) => (
+            <motion.article
               key={title}
-              className="card-lift rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="card-lift rounded-[var(--radius-card)] border border-border-subtle bg-surface p-5 shadow-[var(--shadow-card)] hover:border-teal-300"
             >
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                <Icon className="h-5 w-5" />
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
+                <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 text-sm font-bold text-slate-900">{title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{body}</p>
-            </article>
+              <h3 className="mt-4 text-sm font-bold text-ink">{title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{body}</p>
+            </motion.article>
           ))}
         </div>
       </section>
 
       {/* How It Works */}
-      <section className="border-t border-slate-200 bg-white">
+      <section className="border-t border-border-subtle bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">How It Works</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-ink">How It Works</h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-6"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0F294A] font-mono-tabular text-sm font-bold text-white">
+              <Card key={item.step} padded className="bg-surface-muted/70">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 font-mono-tabular text-sm font-bold text-white">
                   {item.step}
                 </span>
-                <h3 className="mt-4 text-sm font-bold text-slate-900">{item.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.body}</p>
-              </div>
+                <h3 className="mt-4 text-sm font-bold text-ink">{item.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{item.body}</p>
+              </Card>
             ))}
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-slate-100">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-slate-600 sm:flex-row sm:items-center sm:px-6">
+      <footer className="border-t border-border-subtle bg-canvas">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-ink-muted sm:flex-row sm:items-center sm:px-6">
           <BrandLogo size={26} />
           <p className="max-w-lg sm:text-right">
-            <strong className="text-slate-800">Simulation only, no real money.</strong> EduPay Ledger
+            <strong className="text-ink">Simulation only. No real money.</strong> EduPay Ledger
             is an educational transaction validation and state-integrity project. Never submit real
             card numbers, bank accounts, or UPI credentials.
           </p>

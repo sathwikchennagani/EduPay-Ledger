@@ -1,16 +1,68 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  Info,
+  RefreshCw,
+} from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
+import { Button, Card } from "../components/ui";
 import { formatTimestamp } from "../utils/format";
 
-const KIND_STYLES = {
-  success: "border-emerald-200 bg-emerald-50/70 text-emerald-900",
-  error: "border-rose-200 bg-rose-50/70 text-rose-900",
-  warning: "border-amber-200 bg-amber-50/70 text-amber-900",
-  pending: "border-sky-200 bg-sky-50/70 text-sky-900",
-  info: "border-teal-200 bg-teal-50/70 text-teal-900",
+const KIND_META = {
+  success: {
+    border: "border-l-emerald-500 border-emerald-200",
+    iconBg: "bg-emerald-50 text-emerald-600",
+    icon: CheckCircle2,
+  },
+  error: {
+    border: "border-l-rose-500 border-rose-200",
+    iconBg: "bg-rose-50 text-rose-600",
+    icon: AlertCircle,
+  },
+  warning: {
+    border: "border-l-amber-500 border-amber-200",
+    iconBg: "bg-amber-50 text-amber-600",
+    icon: AlertTriangle,
+  },
+  pending: {
+    border: "border-l-sky-500 border-sky-200",
+    iconBg: "bg-sky-50 text-sky-600",
+    icon: Clock,
+  },
+  info: {
+    border: "border-l-teal-500 border-teal-200",
+    iconBg: "bg-teal-50 text-teal-600",
+    icon: Info,
+  },
 };
+
+function NotificationsSkeleton() {
+  return (
+    <div className="space-y-3" aria-label="Loading notifications">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Card key={i} padded>
+          <div className="flex items-start gap-3">
+            <div className="skeleton-shimmer h-9 w-9 shrink-0 rounded-lg" />
+            <div className="flex-1 space-y-2">
+              <div className="skeleton-shimmer h-4 w-52 rounded-full" />
+              <div className="skeleton-shimmer h-3.5 w-full max-w-md rounded-full" />
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export function NotificationsPage() {
   const [items, setItems] = useState([]);
@@ -47,87 +99,102 @@ export function NotificationsPage() {
     <div className="page-fade space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Notifications</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             Messages about your own fee payment submissions, retries, and status updates ({total}).
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
+          leftIcon={<RefreshCw className="h-4 w-4" />}
           onClick={load}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Refresh
-        </button>
+        </Button>
       </div>
 
       {loading ? (
-        <LoadingState label="Loading your notifications…" />
+        <NotificationsSkeleton />
       ) : error ? (
         <ErrorState code={error.code} message={error.message} onRetry={load} />
       ) : items.length === 0 ? (
         <EmptyState
+          icon={Bell}
           title="No notifications yet"
           description="Submit a fee payment and updates about approvals, rejections, or blocked duplicate retries will appear here."
           action={
-            <Link
-              to="/pay"
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-            >
-              Pay Fee
+            <Link to="/pay">
+              <Button variant="accent" leftIcon={<CreditCard className="h-4 w-4" />}>
+                Pay Fee
+              </Button>
             </Link>
           }
         />
       ) : (
         <div className="space-y-3">
-          {items.map((note) => (
-            <div
-              key={note.id}
-              className={`rounded-xl border p-4 shadow-sm ${
-                KIND_STYLES[note.kind] || KIND_STYLES.info
-              }`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold">{note.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed opacity-90">{note.message}</p>
+          {items.map((note) => {
+            const meta = KIND_META[note.kind] || KIND_META.info;
+            const Icon = meta.icon;
+            return (
+              <div
+                key={note.id}
+                className={`card-lift rounded-[var(--radius-card)] border border-l-4 bg-surface p-4 shadow-[var(--shadow-card)] ${meta.border}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${meta.iconBg}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">{note.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{note.message}</p>
+                      {note.transaction_id ? (
+                        <Link
+                          to={`/payments/${note.transaction_id}`}
+                          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                        >
+                          View payment status timeline
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs text-ink-subtle">
+                    {formatTimestamp(note.created_at)}
+                  </span>
                 </div>
-                <span className="text-xs opacity-75">{formatTimestamp(note.created_at)}</span>
               </div>
-              {note.transaction_id ? (
-                <div className="mt-2">
-                  <Link
-                    to={`/payments/${note.transaction_id}`}
-                    className="text-xs font-semibold underline-offset-2 hover:underline"
-                  >
-                    View payment status timeline →
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-          ))}
+            );
+          })}
 
-          <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-ink-muted">
             <span>
-              Page {page} of {totalPages}
+              Page <strong className="text-ink">{page}</strong> of{" "}
+              <strong className="text-ink">{totalPages}</strong>
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page <= 1}
+                leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= totalPages}
+                rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         </div>
