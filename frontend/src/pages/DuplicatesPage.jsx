@@ -1,8 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, CopyCheck, Search } from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeletonRows,
+} from "../components/ui";
 import { formatTimestamp, shortHash } from "../utils/format";
 
 export function DuplicatesPage() {
@@ -39,123 +54,132 @@ export function DuplicatesPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="space-y-6">
+    <div className="page-fade space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Duplicate Detection</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Every identical replay and mismatched payload conflict (`ERR_005`) recorded by PostgreSQL ({total} attempts).
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Duplicate Detection</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Every identical replay and mismatched payload conflict (ERR_005) recorded by PostgreSQL ({total} attempts).
         </p>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const next = {};
-          if (attemptType) next.attempt_type = attemptType;
-          if (keySearch.trim()) next.idempotency_key = keySearch.trim();
-          setPage(1);
-          setApplied(next);
-        }}
-        className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-      >
-        <input
-          type="text"
-          placeholder="Search idempotency key"
-          value={keySearch}
-          onChange={(e) => setKeySearch(e.target.value)}
-          className="min-w-[200px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
-        <select
-          value={attemptType}
-          onChange={(e) => setAttemptType(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+      <Card padded>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = {};
+            if (attemptType) next.attempt_type = attemptType;
+            if (keySearch.trim()) next.idempotency_key = keySearch.trim();
+            setPage(1);
+            setApplied(next);
+          }}
+          className="flex flex-wrap items-center gap-3"
         >
-          <option value="">All types</option>
-          <option value="REPLAY">REPLAY</option>
-          <option value="PAYLOAD_CONFLICT">PAYLOAD_CONFLICT</option>
-        </select>
-        <button
-          type="submit"
-          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-        >
-          Filter
-        </button>
-      </form>
+          <Input
+            type="text"
+            placeholder="Search idempotency key"
+            value={keySearch}
+            onChange={(e) => setKeySearch(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+            containerClassName="min-w-[220px] flex-1"
+          />
+          <Select
+            aria-label="Filter by attempt type"
+            value={attemptType}
+            onChange={(e) => setAttemptType(e.target.value)}
+          >
+            <option value="">All types</option>
+            <option value="REPLAY">REPLAY</option>
+            <option value="PAYLOAD_CONFLICT">PAYLOAD_CONFLICT</option>
+          </Select>
+          <Button type="submit" variant="primary">
+            Filter
+          </Button>
+        </form>
+      </Card>
 
-      {loading ? (
-        <LoadingState label="Loading duplicate attempts…" />
-      ) : error ? (
+      {error ? (
         <ErrorState code={error.code} message={error.message} onRetry={load} />
-      ) : items.length === 0 ? (
+      ) : !loading && items.length === 0 ? (
         <EmptyState
+          icon={CopyCheck}
           title="No duplicate attempts detected"
           description="Duplicate retries and changed-detail conflicts (ERR_005) from student fee payments will appear here."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50 text-left font-semibold uppercase tracking-wide text-slate-500">
+        <TableContainer>
+          <div className="max-h-[65vh] overflow-auto">
+            <Table className="text-xs">
+              <TableHead sticky>
                 <tr>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Idempotency Key</th>
-                  <th className="px-4 py-3">Original Txn</th>
-                  <th className="px-4 py-3">Request Hash</th>
-                  <th className="px-4 py-3">Detected At</th>
+                  <TableHeaderCell>Type</TableHeaderCell>
+                  <TableHeaderCell>Idempotency Key</TableHeaderCell>
+                  <TableHeaderCell>Original Reference</TableHeaderCell>
+                  <TableHeaderCell>Request Hash</TableHeaderCell>
+                  <TableHeaderCell>Detected At</TableHeaderCell>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((dup) => (
-                  <tr key={dup.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <StatusBadge value={dup.attempt_type} />
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-800">
-                      {dup.idempotency_key}
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular">
-                      <Link
-                        to={`/admin/payments/${dup.transaction_id}`}
-                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
+              </TableHead>
+              <TableBody>
+                {loading ? (
+                  <TableSkeletonRows rows={6} columns={5} />
+                ) : (
+                  items.map((dup) => (
+                    <TableRow key={dup.id}>
+                      <TableCell>
+                        <StatusBadge value={dup.attempt_type} dot />
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-ink">
+                        {dup.idempotency_key}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular">
+                        <Link
+                          to={`/admin/payments/${dup.transaction_id}`}
+                          className="font-semibold text-navy-900 hover:text-teal-700 hover:underline"
+                        >
+                          {dup.client_txn_id || shortHash(dup.transaction_id)}
+                        </Link>
+                      </TableCell>
+                      <TableCell
+                        className="font-mono-tabular text-ink-subtle"
+                        title={dup.request_hash}
                       >
-                        {dup.client_txn_id || shortHash(dup.transaction_id)}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-500" title={dup.request_hash}>
-                      {shortHash(dup.request_hash)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
-                      {formatTimestamp(dup.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        {shortHash(dup.request_hash)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-ink-subtle">
+                        {formatTimestamp(dup.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-surface-muted/60 px-4 py-3 text-xs text-ink-muted">
             <span>
-              Page {page} of {totalPages}
+              Page <strong className="text-ink">{page}</strong> of{" "}
+              <strong className="text-ink">{totalPages}</strong>
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1 || loading}
+                leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page >= totalPages || loading}
+                rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </TableContainer>
       )}
     </div>
   );

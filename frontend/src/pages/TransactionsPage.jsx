@@ -1,9 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  ReceiptText,
+  RotateCcw,
+  Search,
+  UserCheck,
+  X,
+} from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeletonRows,
+} from "../components/ui";
 import { formatTimestamp } from "../utils/format";
 
 export function TransactionsPage() {
@@ -71,35 +95,38 @@ export function TransactionsPage() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const colCount = isAdmin ? 7 : 6;
 
   return (
-    <div className="space-y-6">
+    <div className="page-fade space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">
             {isAdmin ? "All Payments" : "My Payments"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-muted">
             {isAdmin
               ? `All student fee payments across EduPay Ledger (${total} matching).`
               : `Your fee payment history, receipts, and status timelines (${total} matching).`}
           </p>
         </div>
         {!isAdmin ? (
-          <Link
-            to="/pay"
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Pay Fee
+          <Link to="/pay">
+            <Button variant="accent" leftIcon={<CreditCard className="h-4 w-4" />}>
+              Pay Fee
+            </Button>
           </Link>
         ) : null}
       </div>
 
       {userIdFilter ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs text-teal-900">
-          <span>
-            Showing payment history for student ID:{" "}
-            <span className="font-mono-tabular font-semibold">{userIdFilter}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs text-teal-900">
+          <span className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+            <span>
+              Showing payment history for student ID:{" "}
+              <span className="font-mono-tabular font-semibold">{userIdFilter}</span>
+            </span>
           </span>
           <button
             type="button"
@@ -109,188 +136,196 @@ export function TransactionsPage() {
               setSearchParams(next);
               setPage(1);
             }}
-            className="font-semibold underline hover:text-teal-700"
+            className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:text-teal-600 hover:underline"
           >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
             Show all students
           </button>
         </div>
       ) : null}
 
-      <form
-        onSubmit={applyFilters}
-        className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
-      >
-        <input
-          type="text"
-          placeholder="Search ID or description"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm lg:col-span-2"
-        />
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+      <Card padded>
+        <form
+          onSubmit={applyFilters}
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
         >
-          <option value="">All statuses</option>
-          <option value="COMMITTED">COMMITTED</option>
-          <option value="REJECTED">REJECTED</option>
-          <option value="RECEIVED">RECEIVED</option>
-          <option value="VALIDATED">VALIDATED</option>
-          <option value="PROCESSING">PROCESSING</option>
-        </select>
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">All currencies</option>
-          <option value="USD">USD</option>
-          <option value="INR">INR</option>
-          <option value="EUR">EUR</option>
-          <option value="GBP">GBP</option>
-        </select>
-        <div className="flex gap-2">
-          <input
+          <Input
             type="text"
-            inputMode="decimal"
-            placeholder="Min"
-            value={minAmount}
-            onChange={(e) => setMinAmount(e.target.value)}
-            className="w-1/2 rounded-lg border border-slate-300 px-2.5 py-2 text-sm"
+            placeholder={isAdmin ? "Search reference, description, or email" : "Search reference or description"}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+            containerClassName="lg:col-span-2"
           />
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="Max"
-            value={maxAmount}
-            onChange={(e) => setMaxAmount(e.target.value)}
-            className="w-1/2 rounded-lg border border-slate-300 px-2.5 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            className="flex-1 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            Filter
-          </button>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            Reset
-          </button>
-        </div>
-      </form>
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="COMMITTED">COMMITTED</option>
+            <option value="REJECTED">REJECTED</option>
+            <option value="RECEIVED">RECEIVED</option>
+            <option value="VALIDATED">VALIDATED</option>
+            <option value="PROCESSING">PROCESSING</option>
+          </Select>
+          <Select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Filter by currency">
+            <option value="">All currencies</option>
+            <option value="INR">INR</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+          </Select>
+          <div className="flex gap-2">
+            <Input
+              type="text"
+              inputMode="decimal"
+              placeholder="Min"
+              aria-label="Minimum amount"
+              value={minAmount}
+              onChange={(e) => setMinAmount(e.target.value)}
+              containerClassName="w-1/2"
+            />
+            <Input
+              type="text"
+              inputMode="decimal"
+              placeholder="Max"
+              aria-label="Maximum amount"
+              value={maxAmount}
+              onChange={(e) => setMaxAmount(e.target.value)}
+              containerClassName="w-1/2"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" variant="primary" className="flex-1">
+              Filter
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label="Reset filters"
+              onClick={resetFilters}
+              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+            >
+              Reset
+            </Button>
+          </div>
+        </form>
+      </Card>
 
-      {loading ? (
-        <LoadingState label="Loading transactions…" />
-      ) : error ? (
+      {error ? (
         <ErrorState code={error.code} message={error.message} onRetry={load} />
-      ) : items.length === 0 ? (
+      ) : !loading && items.length === 0 ? (
         <EmptyState
+          icon={ReceiptText}
           title="No fee payments found"
           description="Try adjusting your filters or submit a simulated college fee payment."
           action={
             !isAdmin ? (
-              <Link
-                to="/pay"
-                className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-              >
-                Pay Fee
+              <Link to="/pay">
+                <Button variant="accent" leftIcon={<CreditCard className="h-4 w-4" />}>
+                  Pay Fee
+                </Button>
               </Link>
             ) : null
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <TableContainer>
+          <div className="max-h-[65vh] overflow-auto">
+            <Table>
+              <TableHead sticky>
                 <tr>
-                  <th className="px-4 py-3">Payment Reference</th>
-                  {isAdmin ? <th className="px-4 py-3">Student</th> : null}
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Mode</th>
-                  <th className="px-4 py-3">Steps</th>
-                  <th className="px-4 py-3">Submitted</th>
+                  <TableHeaderCell>Payment Reference</TableHeaderCell>
+                  {isAdmin ? <TableHeaderCell>Student</TableHeaderCell> : null}
+                  <TableHeaderCell>Amount</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell>Mode</TableHeaderCell>
+                  <TableHeaderCell>Steps</TableHeaderCell>
+                  <TableHeaderCell>Submitted</TableHeaderCell>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-mono-tabular">
-                      <Link
-                        to={`${detailPrefix}/${tx.id}`}
-                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
-                      >
-                        {tx.client_txn_id}
-                      </Link>
-                      {tx.description ? (
-                        <p className="mt-0.5 max-w-xs truncate font-sans text-xs text-slate-500">
-                          {tx.description}
-                        </p>
-                      ) : null}
-                    </td>
-                    {isAdmin ? (
-                      <td className="px-4 py-3 text-xs text-slate-700">
+              </TableHead>
+              <TableBody>
+                {loading ? (
+                  <TableSkeletonRows rows={6} columns={colCount} />
+                ) : (
+                  items.map((tx) => (
+                    <TableRow key={tx.id}>
+                      <TableCell className="font-mono-tabular">
                         <Link
-                          to={`/admin/payments?user_id=${tx.user_id}`}
-                          className="hover:text-teal-700 hover:underline"
+                          to={`${detailPrefix}/${tx.id}`}
+                          className="font-semibold text-navy-900 hover:text-teal-700 hover:underline"
                         >
-                          {tx.student_email || tx.user_id}
+                          {tx.client_txn_id}
                         </Link>
-                      </td>
-                    ) : null}
-                    <td className="px-4 py-3 font-mono-tabular font-medium text-slate-900">
-                      {tx.amount} <span className="text-slate-500">{tx.currency}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge value={tx.status} />
-                      {tx.rejection_code ? (
-                        <span className="ml-2 font-mono-tabular text-xs text-rose-600">
-                          {tx.rejection_code}
-                        </span>
+                        {tx.description ? (
+                          <p className="mt-0.5 max-w-xs truncate font-sans text-xs text-ink-subtle">
+                            {tx.description}
+                          </p>
+                        ) : null}
+                      </TableCell>
+                      {isAdmin ? (
+                        <TableCell className="text-xs text-ink-muted">
+                          <Link
+                            to={`/admin/payments?user_id=${tx.user_id}`}
+                            className="font-medium hover:text-teal-700 hover:underline"
+                          >
+                            {tx.student_email || tx.user_id}
+                          </Link>
+                        </TableCell>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{tx.simulation_mode}</td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-700">{tx.event_count}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      {formatTimestamp(tx.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <TableCell className="whitespace-nowrap font-mono-tabular font-semibold text-ink">
+                        {tx.amount} <span className="text-xs font-medium text-ink-subtle">{tx.currency}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge value={tx.status} dot />
+                          {tx.rejection_code ? (
+                            <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+                              {tx.rejection_code}
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium text-ink-muted">
+                        {tx.simulation_mode}
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-xs text-ink-muted">
+                        {tx.event_count}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-ink-subtle">
+                        {formatTimestamp(tx.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-surface-muted/60 px-4 py-3 text-xs text-ink-muted">
             <span>
-              Page {page} of {totalPages} ({total} total)
+              Page <strong className="text-ink">{page}</strong> of{" "}
+              <strong className="text-ink">{totalPages}</strong> ({total} total)
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1 || loading}
+                leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page >= totalPages || loading}
+                rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </TableContainer>
       )}
     </div>
   );

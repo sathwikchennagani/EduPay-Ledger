@@ -1,10 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, ShieldAlert } from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
+import { Button, Card, Select } from "../components/ui";
 import { formatTimestamp } from "../utils/format";
+
+function AnomaliesSkeleton() {
+  return (
+    <div className="space-y-4" aria-label="Loading anomaly alerts">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Card key={i} padded>
+          <div className="flex justify-between gap-4">
+            <div className="skeleton-shimmer h-5 w-52 rounded-full" />
+            <div className="skeleton-shimmer h-4 w-36 rounded-full" />
+          </div>
+          <div className="skeleton-shimmer mt-4 h-16 w-full rounded-lg" />
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export function AnomaliesPage() {
   const { user } = useAuth();
@@ -54,88 +72,85 @@ export function AnomaliesPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="space-y-6">
+    <div className="page-fade space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Anomaly Alerts</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Post-commit rule alerts (`DUPLICATE_BURST`, `EXCESSIVE_FAILURES`, `LARGE_AMOUNT`, `HIGH_FREQUENCY`) ({total} total).
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Anomaly Alerts</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Post-commit rule alerts (DUPLICATE_BURST, EXCESSIVE_FAILURES, LARGE_AMOUNT, HIGH_FREQUENCY) ({total} total).
         </p>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const next = {};
-          if (status) next.status = status;
-          if (ruleCode) next.rule_code = ruleCode;
-          setPage(1);
-          setApplied(next);
-        }}
-        className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-      >
-        <select
-          value={ruleCode}
-          onChange={(e) => setRuleCode(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+      <Card padded>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = {};
+            if (status) next.status = status;
+            if (ruleCode) next.rule_code = ruleCode;
+            setPage(1);
+            setApplied(next);
+          }}
+          className="flex flex-wrap items-center gap-3"
         >
-          <option value="">All rules</option>
-          <option value="DUPLICATE_BURST">DUPLICATE_BURST</option>
-          <option value="EXCESSIVE_FAILURES">EXCESSIVE_FAILURES</option>
-          <option value="LARGE_AMOUNT">LARGE_AMOUNT</option>
-          <option value="HIGH_FREQUENCY">HIGH_FREQUENCY</option>
-        </select>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">All statuses</option>
-          <option value="OPEN">OPEN</option>
-          <option value="REVIEWED">REVIEWED</option>
-          <option value="DISMISSED">DISMISSED</option>
-        </select>
-        <button
-          type="submit"
-          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-        >
-          Filter
-        </button>
-      </form>
+          <Select
+            aria-label="Filter by rule"
+            value={ruleCode}
+            onChange={(e) => setRuleCode(e.target.value)}
+          >
+            <option value="">All rules</option>
+            <option value="DUPLICATE_BURST">DUPLICATE_BURST</option>
+            <option value="EXCESSIVE_FAILURES">EXCESSIVE_FAILURES</option>
+            <option value="LARGE_AMOUNT">LARGE_AMOUNT</option>
+            <option value="HIGH_FREQUENCY">HIGH_FREQUENCY</option>
+          </Select>
+          <Select
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="OPEN">OPEN</option>
+            <option value="REVIEWED">REVIEWED</option>
+            <option value="DISMISSED">DISMISSED</option>
+          </Select>
+          <Button type="submit" variant="primary">
+            Filter
+          </Button>
+        </form>
+      </Card>
 
       {loading ? (
-        <LoadingState label="Loading anomaly alerts…" />
+        <AnomaliesSkeleton />
       ) : error ? (
         <ErrorState code={error.code} message={error.message} onRetry={load} />
       ) : items.length === 0 ? (
         <EmptyState
+          icon={ShieldAlert}
           title="No anomaly alerts found"
           description="Try firing 10 parallel copies or submitting a large transaction (≥ 80% of currency limit)."
         />
       ) : (
         <div className="space-y-4">
           {items.map((alert) => (
-            <div
-              key={alert.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
+            <Card key={alert.id} padded interactive>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-tabular text-sm font-bold text-slate-900">
+                  <span className="font-mono-tabular text-sm font-bold text-ink">
                     {alert.rule_code}
                   </span>
-                  <StatusBadge value={alert.severity} />
-                  <StatusBadge value={alert.status} />
+                  <StatusBadge value={alert.severity} dot />
+                  <StatusBadge value={alert.status} dot />
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-ink-subtle">
                   Window: {formatTimestamp(alert.window_start)}
                 </span>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
                 {alert.transaction_id ? (
                   <Link
                     to={`/admin/payments/${alert.transaction_id}`}
-                    className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
+                    className="font-semibold text-navy-900 hover:text-teal-700 hover:underline"
                   >
                     Payment Reference: {alert.client_txn_id || alert.transaction_id}
                   </Link>
@@ -143,51 +158,54 @@ export function AnomaliesPage() {
                 <span>Created: {formatTimestamp(alert.created_at)}</span>
               </div>
 
-              <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono-tabular text-[11px] text-slate-700 ring-1 ring-slate-200">
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-surface-muted p-3 font-mono-tabular text-[11px] text-ink-muted ring-1 ring-inset ring-slate-200">
                 {JSON.stringify(alert.details, null, 2)}
               </pre>
 
               {user?.role === "ADMIN" ? (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {["OPEN", "REVIEWED", "DISMISSED"].map((next) =>
                     alert.status !== next ? (
-                      <button
+                      <Button
                         key={next}
-                        type="button"
-                        disabled={updatingId === alert.id}
+                        variant="secondary"
+                        size="sm"
+                        loading={updatingId === alert.id}
                         onClick={() => setAlertStatus(alert.id, next)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                       >
                         Mark {next}
-                      </button>
+                      </Button>
                     ) : null
                   )}
                 </div>
               ) : null}
-            </div>
+            </Card>
           ))}
 
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span>
-              Page {page} of {totalPages}
+              Page <strong className="text-ink">{page}</strong> of{" "}
+              <strong className="text-ink">{totalPages}</strong>
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page <= 1}
+                leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= totalPages}
+                rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         </div>

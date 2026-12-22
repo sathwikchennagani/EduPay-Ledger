@@ -1,8 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ScrollText,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { apiClient, normalizeApiError } from "../api/client";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
+import {
+  Button,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeletonRows,
+} from "../components/ui";
 import { formatTimestamp, shortHash } from "../utils/format";
 
 export function LedgerPage() {
@@ -54,35 +73,35 @@ export function LedgerPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="space-y-6">
+    <div className="page-fade space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Fee Payment Ledger</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Fee Payment Ledger</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             Append-only SHA-256 hash-chained state transitions ({total} events). Tamper-evident, not tamper-proof.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={verifying}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="accent"
+            loading={verifying}
+            leftIcon={<ShieldCheck className="h-4 w-4" />}
             onClick={runIntegrityCheck}
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
           >
             {verifying ? "Checking…" : "Check Ledger Integrity"}
-          </button>
+          </Button>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setPage(1);
               setAppliedState(newState);
             }}
-            className="flex gap-2"
+            className="flex items-center gap-2"
           >
-            <select
+            <Select
+              aria-label="Filter by state"
               value={newState}
               onChange={(e) => setNewState(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
               <option value="">All states</option>
               <option value="RECEIVED">RECEIVED</option>
@@ -90,117 +109,133 @@ export function LedgerPage() {
               <option value="PROCESSING">PROCESSING</option>
               <option value="COMMITTED">COMMITTED</option>
               <option value="REJECTED">REJECTED</option>
-            </select>
-            <button
-              type="submit"
-              className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-950"
-            >
+            </Select>
+            <Button type="submit" variant="primary">
               Filter
-            </button>
+            </Button>
           </form>
         </div>
       </div>
 
       {verifyReport ? (
         <div
-          className={`rounded-xl border p-4 text-sm ${
+          role="status"
+          className={`flex items-start gap-3 rounded-[var(--radius-card)] border p-4 text-sm shadow-xs ${
             verifyReport.valid
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : "border-rose-200 bg-rose-50 text-rose-900"
           }`}
         >
-          <p className="font-semibold">
-            {verifyReport.valid ? "ALL CHAINS VALID" : "TAMPER DETECTED"}
-          </p>
-          <p className="mt-1 text-xs">
-            Checked {verifyReport.transactions_checked} fee payments and{" "}
-            {verifyReport.events_checked} ledger events. {verifyReport.tamper_model}
-          </p>
-          {verifyReport.first_broken_event ? (
-            <pre className="mt-2 overflow-x-auto rounded bg-white p-2 font-mono-tabular text-[11px] text-rose-800">
-              {JSON.stringify(verifyReport.first_broken_event, null, 2)}
-            </pre>
-          ) : null}
+          {verifyReport.valid ? (
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+          ) : (
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">
+              {verifyReport.valid ? "ALL CHAINS VALID" : "TAMPER DETECTED"}
+            </p>
+            <p className="mt-0.5 text-xs">
+              Checked {verifyReport.transactions_checked} fee payments and{" "}
+              {verifyReport.events_checked} ledger events. {verifyReport.tamper_model}
+            </p>
+            {verifyReport.first_broken_event ? (
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-2.5 font-mono-tabular text-[11px] text-rose-800 ring-1 ring-inset ring-rose-200">
+                {JSON.stringify(verifyReport.first_broken_event, null, 2)}
+              </pre>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
-      {loading ? (
-        <LoadingState label="Loading ledger events…" />
-      ) : error ? (
+      {error ? (
         <ErrorState code={error.code} message={error.message} onRetry={load} />
-      ) : items.length === 0 ? (
+      ) : !loading && items.length === 0 ? (
         <EmptyState
+          icon={ScrollText}
           title="No ledger events recorded"
-          description="Submit a simulated transaction to generate hash-chained ledger events."
+          description="Submit a simulated fee payment to generate hash-chained ledger events."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50 text-left font-semibold uppercase tracking-wide text-slate-500">
+        <TableContainer>
+          <div className="max-h-[65vh] overflow-auto">
+            <Table className="text-xs">
+              <TableHead sticky>
                 <tr>
-                  <th className="px-4 py-3">Payment Reference</th>
-                  <th className="px-4 py-3">Seq</th>
-                  <th className="px-4 py-3">Transition</th>
-                  <th className="px-4 py-3">Reason</th>
-                  <th className="px-4 py-3">Hash Link</th>
-                  <th className="px-4 py-3">Timestamp</th>
+                  <TableHeaderCell>Payment Reference</TableHeaderCell>
+                  <TableHeaderCell>Seq</TableHeaderCell>
+                  <TableHeaderCell>Transition</TableHeaderCell>
+                  <TableHeaderCell>Reason</TableHeaderCell>
+                  <TableHeaderCell>Hash Link</TableHeaderCell>
+                  <TableHeaderCell>Timestamp</TableHeaderCell>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((ev) => (
-                  <tr key={ev.event_id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-mono-tabular">
-                      <Link
-                        to={`/admin/payments/${ev.transaction_id}`}
-                        className="font-medium text-blue-900 hover:text-teal-700 hover:underline"
+              </TableHead>
+              <TableBody>
+                {loading ? (
+                  <TableSkeletonRows rows={7} columns={6} />
+                ) : (
+                  items.map((ev) => (
+                    <TableRow key={ev.event_id}>
+                      <TableCell className="font-mono-tabular">
+                        <Link
+                          to={`/admin/payments/${ev.transaction_id}`}
+                          className="font-semibold text-navy-900 hover:text-teal-700 hover:underline"
+                        >
+                          {ev.client_txn_id || shortHash(ev.transaction_id)}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-ink-muted">
+                        #{ev.sequence_no}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <span className="text-ink-subtle">{ev.previous_state || "START"} → </span>
+                        <StatusBadge value={ev.new_state} dot />
+                      </TableCell>
+                      <TableCell className="font-mono-tabular text-ink-muted">
+                        {ev.reason_code || "—"}
+                      </TableCell>
+                      <TableCell
+                        className="font-mono-tabular text-ink-subtle"
+                        title={ev.event_hash}
                       >
-                        {ev.client_txn_id || shortHash(ev.transaction_id)}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-700">#{ev.sequence_no}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-slate-500">{ev.previous_state || "null"} → </span>
-                      <StatusBadge value={ev.new_state} />
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-600">
-                      {ev.reason_code || "—"}
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-500" title={ev.event_hash}>
-                      {shortHash(ev.event_hash)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
-                      {formatTimestamp(ev.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        {shortHash(ev.event_hash)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-ink-subtle">
+                        {formatTimestamp(ev.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-surface-muted/60 px-4 py-3 text-xs text-ink-muted">
             <span>
-              Page {page} of {totalPages}
+              Page <strong className="text-ink">{page}</strong> of{" "}
+              <strong className="text-ink">{totalPages}</strong>
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1 || loading}
+                leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page >= totalPages || loading}
+                rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </TableContainer>
       )}
     </div>
   );
