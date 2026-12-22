@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
-import { BrandLogo } from "../components/BrandLogo";
+import { AuthShell } from "../components/AuthShell";
 import { roleHomePath } from "../components/ProtectedRoute";
+import { Button, Input } from "../components/ui";
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [errorTick, setErrorTick] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -22,83 +26,85 @@ export function LoginPage() {
       navigate(roleHomePath(res.user?.role), { replace: true });
     } else {
       setError(res.result?.error || { code: "AUTH_ERROR", message: "Sign in failed." });
+      setErrorTick((n) => n + 1);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="page-fade w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <Link to="/" className="inline-block">
-            <BrandLogo size={36} />
-          </Link>
-          <div className="mt-3">
-            <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
-              Simulation only, no real money
-            </span>
-          </div>
-          <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
-            Sign in to your portal
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Access your Student fee portal or Administrator ledger console.
-          </p>
-        </div>
-
-        {error ? (
-          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-            <span className="font-semibold">{error.code}:</span> {error.message}
-          </div>
-        ) : null}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-              placeholder="student@example.edu"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-[#0F294A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
-          >
-            {submitting ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
+    <AuthShell
+      heading="Sign in to your portal"
+      subheading="Access your Student fee portal or Administrator ledger console."
+      badgeText="Simulation only. No real money"
+      footer={
+        <>
           New student?{" "}
-          <Link to="/register" className="font-medium text-teal-700 hover:underline">
+          <Link to="/register" className="font-semibold text-teal-700 hover:text-teal-600 hover:underline">
             Register an account
           </Link>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {error ? (
+        <div
+          key={errorTick}
+          role="alert"
+          className="shake-error mb-5 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          <span>
+            <span className="font-semibold">{error.code}:</span> {error.message}
+          </span>
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="login-email"
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="student@example.edu"
+          leftIcon={<Mail className="h-4 w-4" />}
+        />
+
+        <Input
+          id="login-password"
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          leftIcon={<Lock className="h-4 w-4" />}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="rounded p-1 text-slate-400 transition-colors hover:text-slate-700"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          }
+        />
+
+        <div className="pt-1">
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={submitting}
+            rightIcon={<ArrowRight className="h-4 w-4" />}
+            className="w-full"
+          >
+            {submitting ? "Signing in…" : "Sign in"}
+          </Button>
+        </div>
+      </form>
+    </AuthShell>
   );
 }
